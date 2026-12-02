@@ -18,11 +18,21 @@ import {
   ChevronDown,
   ClipboardList,
   LogOut,
+  Moon,
   Palette,
+  Sun,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { SDG_LIST } from "../lib/sdgList";
-import { applyAppearance, getAppearanceStorageKey, readAppearance, readCustomColors, subscribeToAppearanceChanges } from "../lib/appearance";
+import {
+  applyAppearance,
+  getAppearanceStorageKey,
+  readAppearance,
+  readCustomColors,
+  readThemeMode,
+  saveThemeMode,
+  subscribeToAppearanceChanges,
+} from "../lib/appearance";
 import { getAuditTrail } from "../services/research";
 
 const NAV_ITEMS = {
@@ -75,6 +85,7 @@ export default function Layout({ children }) {
   const [seenNotificationIds, setSeenNotificationIds] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const notificationsOpenRef = useRef(false);
   const notificationStorageKey = profile?.id ? `csdrepoai-notifications-seen:${profile.id}` : null;
   const themeKey = getAppearanceStorageKey(profile?.id);
@@ -120,15 +131,18 @@ export default function Layout({ children }) {
   }, [menuOpen]);
 
   useEffect(() => {
-    const applySavedAppearance = () => applyAppearance(readAppearance(themeKey), readCustomColors(themeKey));
+    const applySavedAppearance = () => {
+      const isDark = applyAppearance(readAppearance(themeKey), readCustomColors(themeKey), readThemeMode(themeKey));
+      setIsDarkMode(isDark);
+    };
     applySavedAppearance();
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const updateForSystemPreference = () => {
-      if (readAppearance(themeKey) === "dynamic") applySavedAppearance();
+      if (readThemeMode(themeKey) === "system") applySavedAppearance();
     };
     const updateForStoredPreference = (event) => {
-      if (event.key === themeKey || event.key === `${themeKey}:custom-colors` || event.key === null) {
+      if (event.key === themeKey || event.key === `${themeKey}:custom-colors` || event.key === `${themeKey}:mode` || event.key === null) {
         applySavedAppearance();
       }
     };
@@ -142,6 +156,11 @@ export default function Layout({ children }) {
       unsubscribe();
     };
   }, [themeKey]);
+
+  function toggleNightMode() {
+    const nextMode = isDarkMode ? "light" : "dark";
+    setIsDarkMode(saveThemeMode(themeKey, nextMode));
+  }
 
   async function handleSignOut() {
     try {
@@ -361,6 +380,15 @@ export default function Layout({ children }) {
           <button
             type="button"
             className="mobile-sidebar-action"
+            onClick={toggleNightMode}
+            aria-label={`Switch to ${isDarkMode ? "light" : "night"} mode`}
+          >
+            {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+            {isDarkMode ? "Light mode" : "Night mode"}
+          </button>
+          <button
+            type="button"
+            className="mobile-sidebar-action"
             onClick={toggleNotifications}
             aria-expanded={notificationsOpen}
           >
@@ -409,9 +437,18 @@ export default function Layout({ children }) {
             <span>CSDRepoAI</span>
           </div>
           <div className="portal-topbar-actions">
+            <button
+              type="button"
+              className="portal-icon-button portal-theme-button"
+              onClick={toggleNightMode}
+              aria-label={`Switch to ${isDarkMode ? "light" : "night"} mode`}
+              title={`Switch to ${isDarkMode ? "light" : "night"} mode`}
+            >
+              {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
             <NavLink
               to={`/${role}/settings`}
-              className="portal-icon-button portal-theme-button"
+              className="portal-icon-button"
               aria-label="Appearance settings"
               title="Appearance settings"
             >

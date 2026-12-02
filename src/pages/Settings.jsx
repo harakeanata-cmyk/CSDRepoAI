@@ -10,7 +10,10 @@ import {
   getAppearanceStorageKey,
   readAppearance,
   readCustomColors,
+  readThemeMode,
   saveAppearance,
+  saveThemeMode,
+  THEME_MODE_OPTIONS,
 } from "../lib/appearance";
 
 export default function Settings() {
@@ -18,23 +21,30 @@ export default function Settings() {
   const navigate = useNavigate();
   const themeKey = getAppearanceStorageKey(profile?.id);
   const [appearance, setAppearance] = useState(() => readAppearance(themeKey));
+  const [themeMode, setThemeMode] = useState(() => readThemeMode(themeKey));
   const [customColors, setCustomColors] = useState(() => readCustomColors(themeKey));
   const [logoutPending, setLogoutPending] = useState(false);
 
   useEffect(() => {
     setAppearance(readAppearance(themeKey));
+    setThemeMode(readThemeMode(themeKey));
     setCustomColors(readCustomColors(themeKey));
   }, [themeKey]);
 
   function chooseAppearance(nextAppearance) {
     setAppearance(nextAppearance);
-    saveAppearance(themeKey, nextAppearance, customColors);
+    saveAppearance(themeKey, nextAppearance, customColors, themeMode);
+  }
+
+  function chooseThemeMode(nextThemeMode) {
+    setThemeMode(nextThemeMode);
+    saveThemeMode(themeKey, nextThemeMode);
   }
 
   function chooseCustomColor(name, value) {
     const nextColors = { ...customColors, [name]: value };
     setCustomColors(nextColors);
-    saveAppearance(themeKey, appearance, nextColors);
+    saveAppearance(themeKey, appearance, nextColors, themeMode);
   }
 
   async function confirmLogout() {
@@ -51,11 +61,11 @@ export default function Settings() {
           <div>
             <h2 style={{ fontSize: 16 }}>Appearance</h2>
             <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 3 }}>
-              Choose a look for your workspace. Your preference is saved on this device for your user.
+              Choose a color palette and light or night mode separately. Your preferences are saved on this device for your user.
             </p>
           </div>
           <label htmlFor="appearance-choice" style={{ display: "block", marginTop: 16, fontWeight: 600, fontSize: 12.5 }}>
-            Workspace appearance
+            Color palette
           </label>
           <select
             id="appearance-choice"
@@ -68,9 +78,23 @@ export default function Settings() {
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
-          {appearance === "dynamic" && (
+          <label htmlFor="theme-mode-choice" style={{ display: "block", marginTop: 16, fontWeight: 600, fontSize: 12.5 }}>
+            Theme mode
+          </label>
+          <select
+            id="theme-mode-choice"
+            className="input"
+            value={themeMode}
+            onChange={(event) => chooseThemeMode(event.target.value)}
+            style={{ display: "block", maxWidth: 360, marginTop: 6 }}
+          >
+            {THEME_MODE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          {themeMode === "system" && (
             <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 8 }}>
-              Dynamic follows your device’s light or dark appearance and updates when it changes.
+              Follows your device’s light or dark appearance and updates when it changes.
             </p>
           )}
           {appearance === "custom" && (
