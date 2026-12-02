@@ -18,11 +18,11 @@ import {
   ChevronDown,
   ClipboardList,
   LogOut,
-  Moon,
-  Sun,
+  Palette,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { SDG_LIST } from "../lib/sdgList";
+import { applyAppearance, getAppearanceStorageKey, readAppearance, readCustomColors, subscribeToAppearanceChanges } from "../lib/appearance";
 import { getAuditTrail } from "../services/research";
 
 const NAV_ITEMS = {
@@ -75,10 +75,9 @@ export default function Layout({ children }) {
   const [seenNotificationIds, setSeenNotificationIds] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
   const notificationsOpenRef = useRef(false);
   const notificationStorageKey = profile?.id ? `csdrepoai-notifications-seen:${profile.id}` : null;
-  const themeKey = profile?.id ? `csdrepoai-theme:${profile.id}` : null;
+  const themeKey = getAppearanceStorageKey(profile?.id);
   const items = NAV_ITEMS[role] || [];
   const accountEmail = profile?.email || user?.email || "No email available";
   const profileName = [profile?.first_name, profile?.middle_name, profile?.last_name, profile?.suffix]
@@ -121,17 +120,28 @@ export default function Layout({ children }) {
   }, [menuOpen]);
 
   useEffect(() => {
-    const nextDarkMode = themeKey && localStorage.getItem(themeKey) === "dark";
-    setDarkMode(Boolean(nextDarkMode));
-    document.documentElement.dataset.theme = nextDarkMode ? "dark" : "light";
-  }, [themeKey]);
+    const applySavedAppearance = () => applyAppearance(readAppearance(themeKey), readCustomColors(themeKey));
+    applySavedAppearance();
 
-  function toggleTheme() {
-    const nextDarkMode = !darkMode;
-    if (themeKey) localStorage.setItem(themeKey, nextDarkMode ? "dark" : "light");
-    setDarkMode(nextDarkMode);
-    document.documentElement.dataset.theme = nextDarkMode ? "dark" : "light";
-  }
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const updateForSystemPreference = () => {
+      if (readAppearance(themeKey) === "dynamic") applySavedAppearance();
+    };
+    const updateForStoredPreference = (event) => {
+      if (event.key === themeKey || event.key === `${themeKey}:custom-colors` || event.key === null) {
+        applySavedAppearance();
+      }
+    };
+
+    mediaQuery.addEventListener("change", updateForSystemPreference);
+    window.addEventListener("storage", updateForStoredPreference);
+    const unsubscribe = subscribeToAppearanceChanges(applySavedAppearance);
+    return () => {
+      mediaQuery.removeEventListener("change", updateForSystemPreference);
+      window.removeEventListener("storage", updateForStoredPreference);
+      unsubscribe();
+    };
+  }, [themeKey]);
 
   async function handleSignOut() {
     try {
@@ -341,15 +351,13 @@ export default function Layout({ children }) {
           >
             <User size={16} /> Profile
           </NavLink>
-          <button
-            type="button"
+          <NavLink
+            to={`/${role}/settings`}
             className="mobile-sidebar-action"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
+            onClick={() => setMenuOpen(false)}
           >
-            {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-            {darkMode ? "Light mode" : "Dark mode"}
-          </button>
+            <Palette size={16} /> Appearance settings
+          </NavLink>
           <button
             type="button"
             className="mobile-sidebar-action"
@@ -401,15 +409,14 @@ export default function Layout({ children }) {
             <span>CSDRepoAI</span>
           </div>
           <div className="portal-topbar-actions">
-            <button
-              type="button"
+            <NavLink
+              to={`/${role}/settings`}
               className="portal-icon-button portal-theme-button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
-              title={`Switch to ${darkMode ? "light" : "dark"} mode`}
+              aria-label="Appearance settings"
+              title="Appearance settings"
             >
-              {darkMode ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
+              <Palette size={17} />
+            </NavLink>
             <div className="portal-profile-menu-wrap">
               <button type="button" className="portal-profile-button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label={`Account: ${profileName}`} aria-expanded={profileMenuOpen} aria-haspopup="menu">
                 <span className="portal-profile-avatar">{initials}</span><span className="portal-profile-name">{profileName}</span><ChevronDown size={14} />

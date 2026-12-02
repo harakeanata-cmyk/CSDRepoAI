@@ -1,24 +1,40 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut, Moon, Sun } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Layout from "../components/Layout";
 import { PageHeader } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import {
+  APPEARANCE_OPTIONS,
+  DEFAULT_CUSTOM_COLORS,
+  getAppearanceStorageKey,
+  readAppearance,
+  readCustomColors,
+  saveAppearance,
+} from "../lib/appearance";
 
 export default function Settings() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
-  const themeKey = profile?.id ? `csdrepoai-theme:${profile.id}` : null;
-  const [darkMode, setDarkMode] = useState(() => Boolean(themeKey && localStorage.getItem(themeKey) === "dark"));
+  const themeKey = getAppearanceStorageKey(profile?.id);
+  const [appearance, setAppearance] = useState(() => readAppearance(themeKey));
+  const [customColors, setCustomColors] = useState(() => readCustomColors(themeKey));
   const [logoutPending, setLogoutPending] = useState(false);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
-  }, [darkMode]);
+    setAppearance(readAppearance(themeKey));
+    setCustomColors(readCustomColors(themeKey));
+  }, [themeKey]);
 
-  function chooseTheme(nextDarkMode) {
-    if (themeKey) localStorage.setItem(themeKey, nextDarkMode ? "dark" : "light");
-    setDarkMode(nextDarkMode);
+  function chooseAppearance(nextAppearance) {
+    setAppearance(nextAppearance);
+    saveAppearance(themeKey, nextAppearance, customColors);
+  }
+
+  function chooseCustomColor(name, value) {
+    const nextColors = { ...customColors, [name]: value };
+    setCustomColors(nextColors);
+    saveAppearance(themeKey, appearance, nextColors);
   }
 
   async function confirmLogout() {
@@ -31,33 +47,56 @@ export default function Settings() {
       <PageHeader eyebrow="Preferences" title="Settings" />
 
       <div className="card card-pad" style={{ maxWidth: 720 }}>
-        <section style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <section>
           <div>
             <h2 style={{ fontSize: 16 }}>Appearance</h2>
-            <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 3 }}>Color theme</p>
+            <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 3 }}>
+              Choose a look for your workspace. Your preference is saved on this device for your user.
+            </p>
           </div>
-          <div
-            role="group"
-            aria-label="Color theme"
-            style={{ display: "flex", gap: 4, padding: 3, border: "1px solid var(--line-strong)", borderRadius: "var(--radius-sm)", background: "var(--surface-sunken)" }}
+          <label htmlFor="appearance-choice" style={{ display: "block", marginTop: 16, fontWeight: 600, fontSize: 12.5 }}>
+            Workspace appearance
+          </label>
+          <select
+            id="appearance-choice"
+            className="input"
+            value={appearance}
+            onChange={(event) => chooseAppearance(event.target.value)}
+            style={{ display: "block", maxWidth: 360, marginTop: 6 }}
           >
-            <button
-              type="button"
-              className={`btn btn-sm ${darkMode ? "btn-outline" : "btn-primary"}`}
-              aria-pressed={!darkMode}
-              onClick={() => chooseTheme(false)}
-            >
-              <Sun size={14} /> Light
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${darkMode ? "btn-primary" : "btn-outline"}`}
-              aria-pressed={darkMode}
-              onClick={() => chooseTheme(true)}
-            >
-              <Moon size={14} /> Dark
-            </button>
-          </div>
+            {APPEARANCE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          {appearance === "dynamic" && (
+            <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 8 }}>
+              Dynamic follows your device’s light or dark appearance and updates when it changes.
+            </p>
+          )}
+          {appearance === "custom" && (
+            <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginTop: 16 }}>
+              <label style={{ display: "grid", gap: 6, fontSize: 12.5, fontWeight: 600 }}>
+                Accent color
+                <input
+                  type="color"
+                  aria-label="Custom accent color"
+                  value={customColors.accent || DEFAULT_CUSTOM_COLORS.accent}
+                  onChange={(event) => chooseCustomColor("accent", event.target.value)}
+                  style={{ width: 72, height: 38, padding: 3, border: "1px solid var(--line-strong)", borderRadius: "var(--radius-sm)", background: "var(--surface)" }}
+                />
+              </label>
+              <label style={{ display: "grid", gap: 6, fontSize: 12.5, fontWeight: 600 }}>
+                Background color
+                <input
+                  type="color"
+                  aria-label="Custom background color"
+                  value={customColors.background || DEFAULT_CUSTOM_COLORS.background}
+                  onChange={(event) => chooseCustomColor("background", event.target.value)}
+                  style={{ width: 72, height: 38, padding: 3, border: "1px solid var(--line-strong)", borderRadius: "var(--radius-sm)", background: "var(--surface)" }}
+                />
+              </label>
+            </div>
+          )}
         </section>
 
         <div style={{ borderTop: "1px solid var(--line)", margin: "20px 0" }} />
