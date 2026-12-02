@@ -27,6 +27,9 @@
   --brass-200: #eadcba;
   --brass-100: #f1e6c8;
   --brass-50: #f8f2e2;
+  --brass-on-accent: #101614;
+  --brass-on-accent-hover: #ffffff;
+  --brass-on-accent-primary: #101614;
 
   /* Semantic */
   --success-700: #1f5236;
@@ -91,6 +94,9 @@
   --brass-200: rgba(229, 184, 79, 0.24);
   --brass-100: rgba(229, 184, 79, 0.16);
   --brass-50: rgba(229, 184, 79, 0.1);
+  --brass-on-accent: #101614;
+  --brass-on-accent-hover: #101614;
+  --brass-on-accent-primary: #101614;
   --success-700: #a7e0b2;
   --success-600: #2f6846;
   --success-100: rgba(119, 200, 137, 0.16);
@@ -445,7 +451,7 @@ a {
 }
 
 [data-theme="dark"] .sidebar-sublink.active .sidebar-sublink-num {
-  color: #172033;
+  color: var(--brass-on-accent-primary, #172033);
 }
 
 [data-theme="dark"] .btn-primary {
@@ -453,7 +459,7 @@ a {
 }
 
 [data-theme="dark"] .btn-brass {
-  color: #171b18;
+  color: var(--brass-on-accent, #101614);
 }
 
 [data-theme="dark"] .btn-danger:hover:not(:disabled) {
@@ -1883,10 +1889,11 @@ a.card:hover,
 
 .btn-brass {
   background: var(--brass-600);
-  color: #fff;
+  color: var(--brass-on-accent, #101614);
 }
 .btn-brass:hover:not(:disabled) {
   background: var(--brass-700);
+  color: var(--brass-on-accent-hover, #ffffff);
 }
 
 .btn-outline {
@@ -3247,7 +3254,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 
 .sidebar-sublink.active .sidebar-sublink-num {
   background: var(--brass-500);
-  color: var(--ink-900);
+  color: var(--brass-on-accent-primary, var(--ink-900));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3471,7 +3478,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 
 .auth-tab.active {
   background: var(--brass-500);
-  color: var(--ink-900);
+  color: var(--brass-on-accent-primary, var(--ink-900));
 }
 
 .auth-form {
@@ -3627,7 +3634,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 
   .portal-topbar .portal-profile-avatar {
     background: var(--brass-600);
-    color: #fff;
+    color: var(--brass-on-accent, #101614);
   }
 
   .portal-mobile-menu-btn {
@@ -3721,7 +3728,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   .mobile-sidebar-account .portal-profile-avatar {
     flex: 0 0 auto;
     background: var(--brass-600);
-    color: #fff;
+    color: var(--brass-on-accent, #101614);
   }
 
   .mobile-sidebar-account > div {
@@ -4040,7 +4047,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 [data-theme="dark"] .ocr-step.is-active .ocr-step-dot {
   background: var(--brass-500);
   border-color: var(--brass-500);
-  color: #172033;
+  color: var(--brass-on-accent-primary, #172033);
   box-shadow: 0 0 0 4px var(--brass-100);
 }
 

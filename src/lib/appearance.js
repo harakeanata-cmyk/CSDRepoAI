@@ -41,9 +41,13 @@ const CUSTOM_PROPERTIES = [
   "--brass-50",
   "--line",
   "--line-strong",
+  "--brass-on-accent",
+  "--brass-on-accent-hover",
+  "--brass-on-accent-primary",
 ];
 const APPEARANCE_CHANGE_EVENT = "csdrepoai-appearance-change";
 const HEX_COLOR_PATTERN = /^#[\da-f]{6}$/i;
+const MIN_TEXT_CONTRAST = 4.6;
 
 export function getAppearanceStorageKey(profileId) {
   return profileId ? `csdrepoai-theme:${profileId}` : null;
@@ -126,6 +130,7 @@ export function applyAppearance(appearance, customColors = DEFAULT_CUSTOM_COLORS
   } else if (isDark && selectedAppearance !== "default") {
     applyDarkPalette(root);
   }
+  applyAccessibleTextColors(root, isDark);
   return isDark;
 }
 
@@ -155,12 +160,85 @@ function mixColors(first, second, secondWeight) {
   return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
+function getContrastRatio(first, second) {
+  const luminances = [getRelativeLuminance(first), getRelativeLuminance(second)].sort((a, b) => b - a);
+  return (luminances[0] + 0.05) / (luminances[1] + 0.05);
+}
+
+function getHexProperty(style, property) {
+  const color = style.getPropertyValue(property).trim();
+  return HEX_COLOR_PATTERN.test(color) ? color : null;
+}
+
+function ensureContrast(color, backgrounds, target) {
+  if (backgrounds.every((background) => getContrastRatio(color, background) >= MIN_TEXT_CONTRAST)) {
+    return color;
+  }
+
+  let lower = 0;
+  let upper = 1;
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const amount = (lower + upper) / 2;
+    const candidate = mixColors(color, target, amount);
+    if (backgrounds.every((background) => getContrastRatio(candidate, background) >= MIN_TEXT_CONTRAST)) {
+      upper = amount;
+    } else {
+      lower = amount;
+    }
+  }
+  return mixColors(color, target, upper);
+}
+
+function getAccessibleForeground(background) {
+  return getContrastRatio("#000000", background) >= getContrastRatio("#ffffff", background)
+    ? "#000000"
+    : "#ffffff";
+}
+
+function applyAccessibleTextColors(root, isDark) {
+  const style = getComputedStyle(root);
+  const backgrounds = [
+    "--paper",
+    "--surface",
+    "--surface-sunken",
+    "--brass-50",
+    "--brass-100",
+  ].map((property) => getHexProperty(style, property)).filter(Boolean);
+  const target = isDark ? "#ffffff" : "#000000";
+  const textProperties = [
+    "--ink-900",
+    "--ink-800",
+    "--ink-700",
+    "--ink-600",
+    "--ink-500",
+    "--ink-300",
+    "--brass-700",
+    "--brass-600",
+    "--brass-500",
+  ];
+
+  for (const property of textProperties) {
+    const color = getHexProperty(style, property);
+    if (color) root.style.setProperty(property, ensureContrast(color, backgrounds, target));
+  }
+
+  const updatedStyle = getComputedStyle(root);
+  const brass500 = getHexProperty(updatedStyle, "--brass-500");
+  const brass600 = getHexProperty(updatedStyle, "--brass-600");
+  const brass700 = getHexProperty(updatedStyle, "--brass-700");
+  if (brass500) root.style.setProperty("--brass-on-accent-primary", getAccessibleForeground(brass500));
+  if (brass600) root.style.setProperty("--brass-on-accent", getAccessibleForeground(brass600));
+  if (brass700) root.style.setProperty("--brass-on-accent-hover", getAccessibleForeground(brass700));
+}
+
 function applyDarkPalette(root) {
   const palette = getComputedStyle(root);
   const accent = normalizeHexColor(palette.getPropertyValue("--brass-500").trim(), "#c39a42");
   const paper = normalizeHexColor(palette.getPropertyValue("--paper").trim(), "#f6f4ef");
   const surface = normalizeHexColor(palette.getPropertyValue("--surface").trim(), "#ffffff");
   const sunken = normalizeHexColor(palette.getPropertyValue("--surface-sunken").trim(), "#f1efe8");
+  const darkPaper = mixColors("#0f172a", paper, 0.08);
+  const darkSurface = mixColors("#1e293b", surface, 0.08);
 
   root.style.setProperty("--ink-900", mixColors("#f8fafc", accent, 0.04));
   root.style.setProperty("--ink-800", mixColors("#e2e8f0", accent, 0.06));
@@ -168,9 +246,13 @@ function applyDarkPalette(root) {
   root.style.setProperty("--ink-600", mixColors("#b6c2d5", accent, 0.1));
   root.style.setProperty("--ink-500", mixColors("#94a3b8", accent, 0.1));
   root.style.setProperty("--ink-300", mixColors("#64748b", accent, 0.12));
-  root.style.setProperty("--paper", mixColors("#0f172a", paper, 0.08));
-  root.style.setProperty("--surface", mixColors("#1e293b", surface, 0.08));
+  root.style.setProperty("--paper", darkPaper);
+  root.style.setProperty("--surface", darkSurface);
   root.style.setProperty("--surface-sunken", mixColors("#111c2d", sunken, 0.08));
+  root.style.setProperty("--brass-50", mixColors(darkPaper, accent, 0.08));
+  root.style.setProperty("--brass-100", mixColors(darkPaper, accent, 0.14));
+  root.style.setProperty("--brass-200", mixColors(darkSurface, accent, 0.2));
+  root.style.setProperty("--brass-300", mixColors(darkSurface, accent, 0.3));
   root.style.setProperty("--line", mixColors("#334155", accent, 0.12));
   root.style.setProperty("--line-strong", mixColors("#475569", accent, 0.16));
 }
