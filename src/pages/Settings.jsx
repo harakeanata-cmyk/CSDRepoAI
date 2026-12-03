@@ -10,11 +10,42 @@ import {
   getAppearanceStorageKey,
   readAppearance,
   readCustomColors,
+  readIncreaseContrast,
   readThemeMode,
+  saveIncreaseContrast,
   saveAppearance,
   saveThemeMode,
-  THEME_MODE_OPTIONS,
 } from "../lib/appearance";
+
+const APPEARANCE_PREVIEW_COLORS = {
+  default: { accent: "#c39a42", paper: "#f6f4ef", surface: "#ffffff", ink: "#14213d", muted: "#57648a" },
+  "cotton-candy": { accent: "#dc70aa", paper: "#fff5fb", surface: "#fffafd", ink: "#4a2d4d", muted: "#916d8e" },
+  mocha: { accent: "#ac7a59", paper: "#f6f0e9", surface: "#fffdf9", ink: "#49372f", muted: "#8b7063" },
+  "green-apple": { accent: "#6ca95e", paper: "#f4f8ef", surface: "#fcfff8", ink: "#263d2b", muted: "#5e815f" },
+  lavender: { accent: "#9281d1", paper: "#f7f5ff", surface: "#fdfcff", ink: "#342d53", muted: "#746d9e" },
+  nord: { accent: "#81aebd", paper: "#eceff4", surface: "#f8fafc", ink: "#2e3b4e", muted: "#66788c" },
+  monochrome: { accent: "#000000", paper: "#ffffff", surface: "#ffffff", ink: "#050505", muted: "#4a4a4a" },
+};
+
+function getPreviewStyle(appearance, customColors, isDark) {
+  const palette = appearance === "custom"
+    ? {
+      accent: customColors.accent || DEFAULT_CUSTOM_COLORS.accent,
+      paper: customColors.background || DEFAULT_CUSTOM_COLORS.background,
+      surface: "#ffffff",
+      ink: "#14213d",
+      muted: "#57648a",
+    }
+    : APPEARANCE_PREVIEW_COLORS[appearance];
+
+  return {
+    "--preview-accent": palette.accent,
+    "--preview-paper": isDark ? "#111827" : palette.paper,
+    "--preview-surface": isDark ? "#1f2937" : palette.surface,
+    "--preview-ink": isDark ? "#f8fafc" : palette.ink,
+    "--preview-muted": isDark ? "#aab6c8" : palette.muted,
+  };
+}
 
 export default function Settings() {
   const { profile, signOut } = useAuth();
@@ -23,17 +54,28 @@ export default function Settings() {
   const [appearance, setAppearance] = useState(() => readAppearance(themeKey));
   const [themeMode, setThemeMode] = useState(() => readThemeMode(themeKey));
   const [customColors, setCustomColors] = useState(() => readCustomColors(themeKey));
+  const [increaseContrast, setIncreaseContrast] = useState(() => readIncreaseContrast(themeKey));
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
   const [logoutPending, setLogoutPending] = useState(false);
+  const isDarkPreview = themeMode === "dark" ||
+    (themeMode === "system" && systemPrefersDark);
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const updateSystemPreference = (event) => setSystemPrefersDark(event.matches);
+    mediaQuery.addEventListener("change", updateSystemPreference);
     setAppearance(readAppearance(themeKey));
     setThemeMode(readThemeMode(themeKey));
     setCustomColors(readCustomColors(themeKey));
+    setIncreaseContrast(readIncreaseContrast(themeKey));
+    return () => mediaQuery.removeEventListener("change", updateSystemPreference);
   }, [themeKey]);
 
   function chooseAppearance(nextAppearance) {
     setAppearance(nextAppearance);
-    saveAppearance(themeKey, nextAppearance, customColors, themeMode);
+    saveAppearance(themeKey, nextAppearance, customColors, themeMode, increaseContrast);
   }
 
   function chooseThemeMode(nextThemeMode) {
@@ -41,10 +83,15 @@ export default function Settings() {
     saveThemeMode(themeKey, nextThemeMode);
   }
 
+  function chooseIncreaseContrast(nextValue) {
+    setIncreaseContrast(nextValue);
+    saveIncreaseContrast(themeKey, nextValue);
+  }
+
   function chooseCustomColor(name, value) {
     const nextColors = { ...customColors, [name]: value };
     setCustomColors(nextColors);
-    saveAppearance(themeKey, appearance, nextColors, themeMode);
+    saveAppearance(themeKey, appearance, nextColors, themeMode, increaseContrast);
   }
 
   async function confirmLogout() {
@@ -64,39 +111,87 @@ export default function Settings() {
               Choose a color palette and light or night mode separately. Your preferences are saved on this device for your user.
             </p>
           </div>
-          <label htmlFor="appearance-choice" style={{ display: "block", marginTop: 16, fontWeight: 600, fontSize: 12.5 }}>
-            Color palette
-          </label>
-          <select
-            id="appearance-choice"
-            className="input"
-            value={appearance}
-            onChange={(event) => chooseAppearance(event.target.value)}
-            style={{ display: "block", maxWidth: 360, marginTop: 6 }}
-          >
-            {APPEARANCE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-          <label htmlFor="theme-mode-choice" style={{ display: "block", marginTop: 16, fontWeight: 600, fontSize: 12.5 }}>
-            Theme mode
-          </label>
-          <select
-            id="theme-mode-choice"
-            className="input"
-            value={themeMode}
-            onChange={(event) => chooseThemeMode(event.target.value)}
-            style={{ display: "block", maxWidth: 360, marginTop: 6 }}
-          >
-            {THEME_MODE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+          <fieldset className="appearance-theme-fieldset">
+            <legend>Color palette</legend>
+            <div className="appearance-theme-grid" role="radiogroup" aria-label="Color palette">
+              {APPEARANCE_OPTIONS.map((option) => (
+                  <label className="appearance-theme-option" key={option.value}>
+                    <input
+                      type="radio"
+                      name="appearance"
+                      value={option.value}
+                      checked={appearance === option.value}
+                      onChange={() => chooseAppearance(option.value)}
+                    />
+                    <span className="appearance-theme-card">
+                      <span className="appearance-theme-preview" style={getPreviewStyle(option.value, customColors, isDarkPreview)} aria-hidden="true">
+                        <span className="appearance-preview-toolbar">
+                          <i /><i /><i />
+                        </span>
+                        <span className="appearance-preview-layout">
+                          <span className="appearance-preview-content">
+                            <i />
+                            <b />
+                            <em />
+                          </span>
+                          <span className="appearance-preview-side" />
+                        </span>
+                      </span>
+                      <span className="appearance-theme-copy">
+                        <strong>{option.label}</strong>
+                        <span>{option.description}</span>
+                      </span>
+                    </span>
+                  </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="appearance-mode-fieldset">
+            <legend>Theme mode</legend>
+            <div className="appearance-mode-options" role="group" aria-label="Theme mode">
+              {[
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+                { value: "system", label: "Use system setting" },
+              ].map((option) => (
+                <button
+                  type="button"
+                  className="appearance-mode-option"
+                  key={option.value}
+                  aria-pressed={themeMode === option.value}
+                  onClick={() => chooseThemeMode(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           {themeMode === "system" && (
             <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 8 }}>
               Follows your device’s light or dark appearance and updates when it changes.
             </p>
           )}
+          <section className="appearance-contrast-section" aria-labelledby="appearance-contrast-heading">
+            <h3 id="appearance-contrast-heading">Contrast</h3>
+            <div className="appearance-contrast-control">
+              <div>
+                <strong>Increase contrast</strong>
+                <p>Make text and interface boundaries easier to distinguish.</p>
+              </div>
+              <button
+                type="button"
+                className="appearance-contrast-switch"
+                role="switch"
+                aria-checked={increaseContrast}
+                aria-label="Increase contrast"
+                onClick={() => chooseIncreaseContrast(!increaseContrast)}
+              >
+                <span>{increaseContrast ? "On" : "Off"}</span>
+                <i aria-hidden="true" />
+              </button>
+            </div>
+          </section>
           {appearance === "custom" && (
             <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginTop: 16 }}>
               <label style={{ display: "grid", gap: 6, fontSize: 12.5, fontWeight: 600 }}>

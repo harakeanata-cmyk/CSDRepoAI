@@ -1,12 +1,12 @@
 export const APPEARANCE_OPTIONS = [
-  { value: "default", label: "Default" },
-  { value: "custom", label: "Custom theme" },
-  { value: "cotton-candy", label: "Cotton candy" },
-  { value: "mocha", label: "Mocha" },
-  { value: "green-apple", label: "Green apple" },
-  { value: "lavender", label: "Lavender" },
-  { value: "nord", label: "Nord" },
-  { value: "monochrome", label: "Monochrome" },
+  { value: "default", label: "Default", description: "Warm paper with a brass accent." },
+  { value: "custom", label: "Custom", description: "Use your own accent and background colors." },
+  { value: "cotton-candy", label: "Cotton candy", description: "A soft pink palette." },
+  { value: "mocha", label: "Mocha", description: "A warm, earthy palette." },
+  { value: "green-apple", label: "Green apple", description: "A calm green palette." },
+  { value: "lavender", label: "Lavender", description: "A gentle violet palette." },
+  { value: "nord", label: "Nord", description: "Cool blue-gray tones." },
+  { value: "monochrome", label: "Monochrome", description: "A simple black and white palette." },
 ];
 
 export const THEME_MODE_OPTIONS = [
@@ -70,6 +70,10 @@ export function readThemeMode(storageKey) {
   return "light";
 }
 
+export function readIncreaseContrast(storageKey) {
+  return Boolean(storageKey && localStorage.getItem(`${storageKey}:contrast`) === "true");
+}
+
 export function readCustomColors(storageKey) {
   if (!storageKey) return { ...DEFAULT_CUSTOM_COLORS };
   const saved = localStorage.getItem(`${storageKey}:custom-colors`);
@@ -86,9 +90,16 @@ export function readCustomColors(storageKey) {
   }
 }
 
-export function saveAppearance(storageKey, appearance, customColors, themeMode = readThemeMode(storageKey)) {
+export function saveAppearance(
+  storageKey,
+  appearance,
+  customColors,
+  themeMode = readThemeMode(storageKey),
+  increaseContrast = readIncreaseContrast(storageKey)
+) {
   const selectedAppearance = VALID_APPEARANCES.has(appearance) ? appearance : "default";
   const selectedThemeMode = VALID_THEME_MODES.has(themeMode) ? themeMode : "light";
+  const selectedIncreaseContrast = Boolean(increaseContrast);
   const colors = {
     accent: normalizeHexColor(customColors?.accent, DEFAULT_CUSTOM_COLORS.accent),
     background: normalizeHexColor(customColors?.background, DEFAULT_CUSTOM_COLORS.background),
@@ -98,18 +109,40 @@ export function saveAppearance(storageKey, appearance, customColors, themeMode =
     localStorage.setItem(storageKey, selectedAppearance);
     localStorage.setItem(`${storageKey}:custom-colors`, JSON.stringify(colors));
     localStorage.setItem(`${storageKey}:mode`, selectedThemeMode);
+    localStorage.setItem(`${storageKey}:contrast`, String(selectedIncreaseContrast));
   }
 
-  const isDark = applyAppearance(selectedAppearance, colors, selectedThemeMode);
+  const isDark = applyAppearance(selectedAppearance, colors, selectedThemeMode, selectedIncreaseContrast);
   window.dispatchEvent(new CustomEvent(APPEARANCE_CHANGE_EVENT));
   return isDark;
 }
 
 export function saveThemeMode(storageKey, themeMode) {
-  return saveAppearance(storageKey, readAppearance(storageKey), readCustomColors(storageKey), themeMode);
+  return saveAppearance(
+    storageKey,
+    readAppearance(storageKey),
+    readCustomColors(storageKey),
+    themeMode,
+    readIncreaseContrast(storageKey)
+  );
 }
 
-export function applyAppearance(appearance, customColors = DEFAULT_CUSTOM_COLORS, themeMode = "light") {
+export function saveIncreaseContrast(storageKey, increaseContrast) {
+  return saveAppearance(
+    storageKey,
+    readAppearance(storageKey),
+    readCustomColors(storageKey),
+    readThemeMode(storageKey),
+    increaseContrast
+  );
+}
+
+export function applyAppearance(
+  appearance,
+  customColors = DEFAULT_CUSTOM_COLORS,
+  themeMode = "light",
+  increaseContrast = false
+) {
   const root = document.documentElement;
   const selectedAppearance = VALID_APPEARANCES.has(appearance) ? appearance : "default";
   const selectedThemeMode = VALID_THEME_MODES.has(themeMode) ? themeMode : "light";
@@ -124,13 +157,14 @@ export function applyAppearance(appearance, customColors = DEFAULT_CUSTOM_COLORS
   const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const isDark = selectedThemeMode === "dark" || (selectedThemeMode === "system" && systemPrefersDark);
   root.dataset.theme = isDark ? "dark" : "light";
+  root.dataset.contrast = increaseContrast ? "high" : "normal";
 
   if (selectedAppearance === "custom") {
     applyCustomColors(root, colors, isDark);
   } else if (isDark && selectedAppearance !== "default") {
     applyDarkPalette(root);
   }
-  applyAccessibleTextColors(root, isDark);
+  applyAccessibleTextColors(root, isDark, increaseContrast);
   return isDark;
 }
 
@@ -170,8 +204,8 @@ function getHexProperty(style, property) {
   return HEX_COLOR_PATTERN.test(color) ? color : null;
 }
 
-function ensureContrast(color, backgrounds, target) {
-  if (backgrounds.every((background) => getContrastRatio(color, background) >= MIN_TEXT_CONTRAST)) {
+function ensureContrast(color, backgrounds, target, minimumContrast = MIN_TEXT_CONTRAST) {
+  if (backgrounds.every((background) => getContrastRatio(color, background) >= minimumContrast)) {
     return color;
   }
 
@@ -180,7 +214,7 @@ function ensureContrast(color, backgrounds, target) {
   for (let attempt = 0; attempt < 24; attempt += 1) {
     const amount = (lower + upper) / 2;
     const candidate = mixColors(color, target, amount);
-    if (backgrounds.every((background) => getContrastRatio(candidate, background) >= MIN_TEXT_CONTRAST)) {
+    if (backgrounds.every((background) => getContrastRatio(candidate, background) >= minimumContrast)) {
       upper = amount;
     } else {
       lower = amount;
@@ -195,7 +229,7 @@ function getAccessibleForeground(background) {
     : "#ffffff";
 }
 
-function applyAccessibleTextColors(root, isDark) {
+function applyAccessibleTextColors(root, isDark, increaseContrast) {
   const style = getComputedStyle(root);
   const backgrounds = [
     "--paper",
@@ -205,6 +239,7 @@ function applyAccessibleTextColors(root, isDark) {
     "--brass-100",
   ].map((property) => getHexProperty(style, property)).filter(Boolean);
   const target = isDark ? "#ffffff" : "#000000";
+  const minimumContrast = increaseContrast ? 7 : MIN_TEXT_CONTRAST;
   const textProperties = [
     "--ink-900",
     "--ink-800",
@@ -219,7 +254,17 @@ function applyAccessibleTextColors(root, isDark) {
 
   for (const property of textProperties) {
     const color = getHexProperty(style, property);
-    if (color) root.style.setProperty(property, ensureContrast(color, backgrounds, target));
+    if (color) root.style.setProperty(property, ensureContrast(color, backgrounds, target, minimumContrast));
+  }
+
+  if (increaseContrast) {
+    const surfaceBackgrounds = ["--paper", "--surface"]
+      .map((property) => getHexProperty(style, property))
+      .filter(Boolean);
+    for (const property of ["--line", "--line-strong"]) {
+      const color = getHexProperty(style, property);
+      if (color) root.style.setProperty(property, ensureContrast(color, surfaceBackgrounds, target, 3));
+    }
   }
 
   const updatedStyle = getComputedStyle(root);

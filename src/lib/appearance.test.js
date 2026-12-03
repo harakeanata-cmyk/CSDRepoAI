@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyAppearance, readAppearance, readThemeMode } from "./appearance.js";
+import { applyAppearance, readAppearance, readIncreaseContrast, readThemeMode } from "./appearance.js";
 
 function contrastRatio(first, second) {
   function luminance(hex) {
@@ -34,6 +34,10 @@ test("migrates existing night and dynamic preferences without losing palette sel
   values.set(storageKey, "lavender");
   assert.equal(readAppearance(storageKey), "lavender");
   assert.equal(readThemeMode(storageKey), "light");
+  values.set(`${storageKey}:contrast`, "true");
+  assert.equal(readIncreaseContrast(storageKey), true);
+  values.set(`${storageKey}:contrast`, "false");
+  assert.equal(readIncreaseContrast(storageKey), false);
 });
 
 test("keeps a selected palette's accent when applying night mode", () => {
@@ -133,6 +137,22 @@ test("raises low-contrast theme text and button labels to readable contrast", ()
     assert.ok(contrastRatio(values["--brass-on-accent-primary"], values["--brass-500"]) >= 4.6);
     assert.ok(contrastRatio(values["--brass-on-accent"], values["--brass-600"]) >= 4.6);
     assert.ok(contrastRatio(values["--brass-on-accent-hover"], values["--brass-700"]) >= 4.6);
+
+    applyAppearance("green-apple", undefined, "light", true);
+    assert.equal(root.dataset.contrast, "high");
+    for (const text of ["--ink-900", "--ink-800", "--ink-700", "--ink-600", "--ink-500", "--ink-300", "--brass-700", "--brass-600", "--brass-500"]) {
+      for (const background of ["--paper", "--surface", "--surface-sunken", "--brass-50", "--brass-100"]) {
+        assert.ok(contrastRatio(values[text], palette[background]) >= 7, `${text} must have high contrast with ${background}`);
+      }
+    }
+    for (const line of ["--line", "--line-strong"]) {
+      for (const background of ["--paper", "--surface"]) {
+        assert.ok(contrastRatio(values[line], palette[background]) >= 3, `${line} must contrast with ${background}`);
+      }
+    }
+    assert.ok(contrastRatio(values["--brass-on-accent-primary"], values["--brass-500"]) >= 7);
+    assert.ok(contrastRatio(values["--brass-on-accent"], values["--brass-600"]) >= 7);
+    assert.ok(contrastRatio(values["--brass-on-accent-hover"], values["--brass-700"]) >= 7);
   } finally {
     globalThis.document = previousDocument;
     globalThis.window = previousWindow;

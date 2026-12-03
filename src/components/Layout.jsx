@@ -29,6 +29,7 @@ import {
   getAppearanceStorageKey,
   readAppearance,
   readCustomColors,
+  readIncreaseContrast,
   readThemeMode,
   saveThemeMode,
   subscribeToAppearanceChanges,
@@ -132,7 +133,12 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     const applySavedAppearance = () => {
-      const isDark = applyAppearance(readAppearance(themeKey), readCustomColors(themeKey), readThemeMode(themeKey));
+      const isDark = applyAppearance(
+        readAppearance(themeKey),
+        readCustomColors(themeKey),
+        readThemeMode(themeKey),
+        readIncreaseContrast(themeKey)
+      );
       setIsDarkMode(isDark);
     };
     applySavedAppearance();
@@ -142,7 +148,13 @@ export default function Layout({ children }) {
       if (readThemeMode(themeKey) === "system") applySavedAppearance();
     };
     const updateForStoredPreference = (event) => {
-      if (event.key === themeKey || event.key === `${themeKey}:custom-colors` || event.key === `${themeKey}:mode` || event.key === null) {
+      if (
+        event.key === themeKey ||
+        event.key === `${themeKey}:custom-colors` ||
+        event.key === `${themeKey}:mode` ||
+        event.key === `${themeKey}:contrast` ||
+        event.key === null
+      ) {
         applySavedAppearance();
       }
     };
