@@ -14,6 +14,7 @@ import {
   readThemeMode,
   saveIncreaseContrast,
   saveAppearance,
+  subscribeToAppearanceChanges,
 } from "../lib/appearance";
 
 const APPEARANCE_PREVIEW_COLORS = {
@@ -64,17 +65,28 @@ export default function Settings() {
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const updateSystemPreference = (event) => setSystemPrefersDark(event.matches);
+    const refreshSavedAppearance = () => {
+      setAppearance(readAppearance(themeKey));
+      setThemeMode(readThemeMode(themeKey));
+      setCustomColors(readCustomColors(themeKey));
+      setIncreaseContrast(readIncreaseContrast(themeKey));
+    };
     mediaQuery.addEventListener("change", updateSystemPreference);
-    setAppearance(readAppearance(themeKey));
-    setThemeMode(readThemeMode(themeKey));
-    setCustomColors(readCustomColors(themeKey));
-    setIncreaseContrast(readIncreaseContrast(themeKey));
-    return () => mediaQuery.removeEventListener("change", updateSystemPreference);
+    refreshSavedAppearance();
+    const unsubscribe = subscribeToAppearanceChanges(refreshSavedAppearance);
+    window.addEventListener("storage", refreshSavedAppearance);
+    return () => {
+      mediaQuery.removeEventListener("change", updateSystemPreference);
+      window.removeEventListener("storage", refreshSavedAppearance);
+      unsubscribe();
+    };
   }, [themeKey]);
 
   function chooseAppearance(nextAppearance) {
     setAppearance(nextAppearance);
-    saveAppearance(themeKey, nextAppearance, customColors, themeMode, increaseContrast);
+    const currentThemeMode = readThemeMode(themeKey);
+    setThemeMode(currentThemeMode);
+    saveAppearance(themeKey, nextAppearance, customColors, currentThemeMode, increaseContrast);
   }
 
   function chooseIncreaseContrast(nextValue) {
@@ -85,7 +97,9 @@ export default function Settings() {
   function chooseCustomColor(name, value) {
     const nextColors = { ...customColors, [name]: value };
     setCustomColors(nextColors);
-    saveAppearance(themeKey, appearance, nextColors, themeMode, increaseContrast);
+    const currentThemeMode = readThemeMode(themeKey);
+    setThemeMode(currentThemeMode);
+    saveAppearance(themeKey, appearance, nextColors, currentThemeMode, increaseContrast);
   }
 
   async function confirmLogout() {
