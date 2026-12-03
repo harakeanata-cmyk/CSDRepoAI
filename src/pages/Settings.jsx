@@ -97,7 +97,7 @@ export default function Settings() {
     <Layout>
       <PageHeader eyebrow="Preferences" title="Settings" />
 
-      <div className="card card-pad" style={{ maxWidth: 720 }}>
+      <div className="card card-pad settings-card">
         <section>
           <div>
             <h2 style={{ fontSize: 16 }}>Appearance</h2>
