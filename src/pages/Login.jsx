@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { validatePassword } from "../lib/authValidation";
+import { applyAppearance } from "../lib/appearance";
 import { Field } from "../components/ui";
 
 export default function Login() {
@@ -28,18 +29,7 @@ export default function Login() {
   const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
 
   useEffect(() => {
-    const root = document.documentElement;
-    const previousTheme = root.dataset.theme;
-    const previousColorScheme = root.style.colorScheme;
-
-    root.dataset.theme = "light";
-    root.style.colorScheme = "light";
-
-    return () => {
-      if (previousTheme) root.dataset.theme = previousTheme;
-      else delete root.dataset.theme;
-      root.style.colorScheme = previousColorScheme;
-    };
+    applyAppearance("default", undefined, "light", false);
   }, []);
 
   useEffect(() => {

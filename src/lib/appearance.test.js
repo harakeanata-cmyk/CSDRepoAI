@@ -88,6 +88,66 @@ test("keeps a selected palette's accent when applying night mode", () => {
   }
 });
 
+test("clears dark palette overrides when returning to the light login appearance", () => {
+  const values = {};
+  const palette = {
+    "--ink-900": "#14213d",
+    "--ink-800": "#1c2c4d",
+    "--ink-700": "#2a3b60",
+    "--ink-600": "#3f4d71",
+    "--ink-500": "#57648a",
+    "--ink-300": "#8791ac",
+    "--paper": "#f6f4ef",
+    "--surface": "#ffffff",
+    "--surface-sunken": "#f1efe8",
+    "--brass-700": "#8a6a26",
+    "--brass-600": "#a9812e",
+    "--brass-500": "#c39a42",
+    "--brass-300": "#e3d0a6",
+    "--brass-200": "#eadcba",
+    "--brass-100": "#f1e6c8",
+    "--brass-50": "#f8f2e2",
+    "--line": "#e3ded0",
+    "--line-strong": "#cfc8b4",
+  };
+  const root = {
+    dataset: {},
+    style: {
+      removeProperty: (property) => delete values[property],
+      setProperty: (property, value) => { values[property] = value; },
+    },
+  };
+  const previousDocument = globalThis.document;
+  const previousWindow = globalThis.window;
+  const previousGetComputedStyle = globalThis.getComputedStyle;
+
+  globalThis.document = { documentElement: root };
+  globalThis.window = { matchMedia: () => ({ matches: false }) };
+  globalThis.getComputedStyle = () => ({
+    getPropertyValue: (property) => values[property] || palette[property] || "",
+  });
+
+  try {
+    applyAppearance("lavender", undefined, "dark");
+    assert.ok(values["--paper"]);
+    assert.ok(values["--surface"]);
+
+    applyAppearance("default", undefined, "light");
+
+    assert.equal(root.dataset.theme, "light");
+    assert.equal(root.dataset.appearance, "default");
+    assert.equal(root.dataset.contrast, "normal");
+    assert.equal(values["--paper"], undefined);
+    assert.equal(values["--surface"], undefined);
+    assert.equal(values["--surface-sunken"], undefined);
+    assert.equal(values["--line"], undefined);
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.window = previousWindow;
+    globalThis.getComputedStyle = previousGetComputedStyle;
+  }
+});
+
 test("raises low-contrast theme text and button labels to readable contrast", () => {
   const values = {};
   const palette = {
