@@ -3832,14 +3832,17 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: flex-start;
+  justify-content: center;
   min-height: 100vh;
-  padding: clamp(32px, 8vh, 76px) clamp(24px, 4vw, 64px);
+  padding:
+    clamp(72px, 13vh, 112px)
+    clamp(24px, 4vw, 64px)
+    clamp(24px, 5vh, 44px);
 }
 
 .auth-form-wrap {
   width: min(100%, 460px);
-  margin: clamp(36px, 6vh, 68px) auto 0;
+  margin: 0 auto;
   padding: clamp(24px, 3vw, 36px);
   border: 1px solid color-mix(in srgb, var(--surface) 86%, transparent);
   border-radius: 22px;
@@ -4012,6 +4015,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   }
 
   .auth-body {
+    justify-content: flex-start;
     min-height: 510px;
     padding: 34px clamp(24px, 8vw, 52px) 42px;
   }
