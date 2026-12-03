@@ -17,6 +17,7 @@ export default function AcademicYearManagement() {
   const [error, setError] = useState("");
   const [deleteError, setDeleteError] = useState(null);
   const [success, setSuccess] = useState("");
+  const activeYearsCount = academicYears.filter((item) => item.is_active).length;
 
   async function loadYears() {
     setLoading(true);
@@ -91,109 +92,117 @@ export default function AcademicYearManagement() {
 
   return (
     <Layout>
-      <PageHeader
-        eyebrow="Administration"
-        title="Academic Year Setup"
-        description="Create the academic terms available throughout the repository so submissions and OCR review use a consistent list."
-      />
+      <div className="academic-years-page">
+        <PageHeader
+          eyebrow="Administration / Calendar"
+          title="Academic Year Setup"
+          description="Manage the academic terms used across submissions and document review."
+        />
 
-      <div className="card card-pad" style={{ maxWidth: 760, margin: "0 auto" }}>
-        <form onSubmit={handleCreate} style={{ display: "grid", gap: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--brass-700)", fontWeight: 700 }}>
-            <CalendarRange size={16} />
-            Add academic year
+        <section className="card academic-year-panel academic-year-create-panel" aria-labelledby="academic-year-create-title">
+          <div className="academic-year-panel-heading">
+            <span className="academic-year-heading-icon"><CalendarRange size={21} /></span>
+            <div>
+              <span className="academic-year-kicker">Calendar settings</span>
+              <h2 id="academic-year-create-title">Add an academic year</h2>
+              <p>Use a consistent label, such as 2025-2026.</p>
+            </div>
           </div>
 
-          <Field label="Academic year label">
-            <input
-              className="input"
-              placeholder="e.g. 2025-2026"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-          </Field>
-
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-            <Button type="submit" disabled={saving}>
-              <Plus size={14} style={{ marginRight: 6 }} />
+          <form onSubmit={handleCreate} className="academic-year-form">
+            <Field label="Academic year label">
+              <input
+                className="input"
+                placeholder="e.g. 2025-2026"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+              />
+            </Field>
+            <Button type="submit" disabled={saving} className="academic-year-submit">
+              <Plus size={16} />
               {saving ? "Saving..." : "Add academic year"}
             </Button>
+          </form>
+
+          {error && <div className="alert alert-danger academic-year-message" role="alert">{error}</div>}
+          {success && <div className="alert alert-success academic-year-message" role="status">{success}</div>}
+        </section>
+
+        <section className="card academic-year-panel academic-year-list-panel" aria-labelledby="academic-year-list-title">
+          <div className="academic-year-list-heading">
+            <div>
+              <span className="academic-year-kicker">Your calendar</span>
+              <h2 id="academic-year-list-title">Available academic years</h2>
+            </div>
+            <div className="academic-year-summary" aria-label={`${academicYears.length} total years, ${activeYearsCount} active`}>
+              <span><strong>{academicYears.length}</strong> {academicYears.length === 1 ? "year" : "years"}</span>
+              <span><strong>{activeYearsCount}</strong> active</span>
+            </div>
           </div>
 
-          {error && (
-            <div className="alert alert-danger" style={{ marginTop: 4 }}>
-              {error}
-            </div>
-          )}
-          {success && (
-            <div className="alert alert-success" style={{ marginTop: 4 }}>
-              {success}
-            </div>
-          )}
-        </form>
-      </div>
-
-      <div className="card card-pad" style={{ margin: "24px auto 0", maxWidth: 760 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink-500)", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>
-          Available academic years
-        </div>
-
-        {loading ? (
-          <p className="page-loading">Loading academic years...</p>
-        ) : academicYears.length === 0 ? (
-          <EmptyState icon={CalendarRange} title="No academic years configured">
-            Add the first academic term to start using the organized dropdown in submissions and OCR review.
-          </EmptyState>
-        ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Academic year</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {academicYears.map((item) => (
-                  <tr key={item.id}>
-                    <td style={{ fontWeight: 600 }}>{item.label}</td>
-                    <td>
-                      <span className={`badge ${item.is_active ? "badge-success" : "badge-neutral"}`}>
-                        {item.is_active ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${item.is_active ? "btn-outline" : "btn-success"}`}
-                          onClick={() => handleToggleActive(item)}
-                        >
-                          {item.is_active ? <PowerOff size={14} style={{ marginRight: 4 }} /> : <Power size={14} style={{ marginRight: 4 }} />}
-                          {item.is_active ? "Deactivate" : "Activate"}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          onClick={() => handleDelete(item)}
-                        >
-                          <Trash2 size={14} style={{ marginRight: 4 }} />
-                          Delete
-                        </button>
-                      </div>
-                      {deleteError?.id === item.id && (
-                        <div className="alert alert-danger" role="alert" style={{ marginTop: 8 }}>
-                          {deleteError.message}
-                        </div>
-                      )}
-                    </td>
+          {loading ? (
+            <p className="page-loading">Loading academic years...</p>
+          ) : academicYears.length === 0 ? (
+            <EmptyState icon={CalendarRange} title="No academic years configured">
+              Add the first academic term to start using the organized dropdown in submissions and OCR review.
+            </EmptyState>
+          ) : (
+            <div className="table-wrap academic-year-table-wrap">
+              <table className="table academic-year-table">
+                <thead>
+                  <tr>
+                    <th>Academic year</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {academicYears.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <span className="academic-year-name">
+                          <CalendarRange size={16} aria-hidden="true" />
+                          {item.label}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge ${item.is_active ? "badge-success" : "badge-neutral"}`}>
+                          <span className="academic-year-status-dot" />
+                          {item.is_active ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="academic-year-actions">
+                          <button
+                            type="button"
+                            className={`btn btn-sm academic-year-action ${item.is_active ? "btn-outline" : "btn-success"}`}
+                            onClick={() => handleToggleActive(item)}
+                          >
+                            {item.is_active ? <PowerOff size={14} /> : <Power size={14} />}
+                            {item.is_active ? "Deactivate" : "Activate"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger academic-year-action"
+                            onClick={() => handleDelete(item)}
+                          >
+                            <Trash2 size={14} />
+                            Delete
+                          </button>
+                        </div>
+                        {deleteError?.id === item.id && (
+                          <div className="alert alert-danger" role="alert" style={{ marginTop: 8 }}>
+                            {deleteError.message}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
     </Layout>
   );
