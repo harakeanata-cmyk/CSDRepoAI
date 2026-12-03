@@ -3718,34 +3718,39 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  gap: 16px;
 }
 
 .auth-logo-badge {
-  width: 60px;
-  height: 60px;
-  flex: 0 0 60px;
-  border-radius: 18px;
-  background: #fff;
+  width: 78px;
+  height: 78px;
+  flex: 0 0 78px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 12px 30px rgba(5, 15, 30, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
 }
 
 .auth-logo-image {
-  width: 46px;
-  height: 46px;
+  width: 66px;
+  height: 66px;
   object-fit: contain;
 }
 
-.auth-side-brand {
-  margin: 0;
+.auth-brand-copy {
+  min-width: 0;
 }
 
-.auth-side-wordmark {
-  color: var(--ink-900);
+.auth-logo-wordmark {
+  color: #fff;
   font-family: var(--font-body);
   font-size: 24px;
   font-weight: 700;
@@ -3754,8 +3759,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   margin: 0;
 }
 
-.auth-side-subtitle {
-  color: var(--ink-500);
+.auth-logo-subtitle {
+  color: rgba(255, 255, 255, 0.72);
   font-size: 11px;
   letter-spacing: 0.02em;
   margin: 6px 0 0;
@@ -3812,36 +3817,39 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.17);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 11px;
+  padding-top: 0;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 15px;
   letter-spacing: 0.02em;
 }
 
-.auth-footer-mark {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border-radius: 50%;
-  background: var(--brass-300);
-  box-shadow: 0 0 0 4px rgba(227, 208, 166, 0.12);
-}
-
 .auth-body {
-  background: var(--surface);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface-sunken) 78%, #8fb0d2 22%),
+    color-mix(in srgb, var(--surface) 84%, var(--brass-100))
+  );
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
   min-height: 100vh;
-  padding: clamp(42px, 9vh, 92px) clamp(28px, 7vw, 92px);
+  padding: clamp(32px, 8vh, 76px) clamp(24px, 4vw, 64px);
 }
 
 .auth-form-wrap {
-  width: min(100%, 390px);
-  margin: clamp(56px, 9vh, 100px) auto 0;
+  width: min(100%, 460px);
+  margin: clamp(36px, 6vh, 68px) auto 0;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid color-mix(in srgb, var(--surface) 86%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  box-shadow:
+    0 28px 70px rgba(20, 33, 61, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 color-mix(in srgb, var(--surface) 42%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(165%);
+  backdrop-filter: blur(30px) saturate(165%);
 }
 
 .auth-form-eyebrow {
@@ -4009,7 +4017,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   }
 
   .auth-form-wrap {
-    margin-top: 54px;
+    margin-top: 36px;
+    padding: 26px;
   }
 }
 
@@ -4020,15 +4029,15 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   }
 
   .auth-logo-badge {
-    width: 52px;
-    height: 52px;
-    flex-basis: 52px;
-    border-radius: 15px;
+    width: 66px;
+    height: 66px;
+    flex-basis: 66px;
+    border-radius: 19px;
   }
 
   .auth-logo-image {
-    width: 40px;
-    height: 40px;
+    width: 56px;
+    height: 56px;
   }
 
   .auth-welcome-copy {
@@ -4043,8 +4052,17 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     padding: 30px 22px 38px;
   }
 
-  .auth-side-wordmark {
-    font-size: 22px;
+  .auth-form-wrap {
+    padding: 22px;
+    border-radius: 18px;
+  }
+
+  .auth-logo-wordmark {
+    font-size: 20px;
+  }
+
+  .auth-logo-subtitle {
+    font-size: 9px;
   }
 }
 

@@ -211,6 +211,10 @@ export default function Login() {
             <div className="auth-logo-badge">
               <img src="/logo.png" alt="CSDRepoAI logo" className="auth-logo-image" />
             </div>
+            <div className="auth-brand-copy">
+              <h1 className="auth-logo-wordmark">CSDRepoAI</h1>
+              <p className="auth-logo-subtitle">Notre Dame of Marbel University</p>
+            </div>
           </div>
 
           <div className="auth-welcome-copy">
@@ -220,16 +224,11 @@ export default function Login() {
           </div>
 
           <div className="auth-header-footer">
-            <span className="auth-footer-mark" aria-hidden="true" />
-            <span>Student research, made accessible.</span>
+            <span>© 2026 CSDRepoAI. All rights reserved.</span>
           </div>
         </aside>
 
         <main className="auth-body">
-          <div className="auth-side-brand">
-            <h1 className="auth-side-wordmark">CSDRepoAI</h1>
-            <p className="auth-side-subtitle">Notre Dame of Marbel University</p>
-          </div>
           <div className="auth-form-wrap">
             {!isOnline && (
               <p className="auth-error auth-connection-error" role="alert">
