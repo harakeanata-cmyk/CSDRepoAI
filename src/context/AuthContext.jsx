@@ -5,7 +5,7 @@ import { validatePersonNameFields } from "../lib/nameValidation";
 import { parseRecoveryCode, parseRecoveryParams } from "../lib/authRecovery";
 import { getPasswordResetRedirectTo } from "../lib/authReset";
 import { buildProfileState } from "../lib/authProfile";
-import { applyAuthenticatedSession } from "../lib/authSession";
+import { applyAuthenticatedSession, isTransientAuthError, refreshAuthSessionIfNeeded } from "../lib/authSession";
 import { clearSubmissionDraft } from "../lib/submissionDraftStore";
 import { clearOcrDraft } from "../lib/ocrDraftStore";
 
@@ -41,6 +41,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [recoverySession, setRecoverySession] = useState(false);
   const verifiedSession = useRef({ accessToken: null, expiresAt: 0 });
+  const sessionRef = useRef(null);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   async function loadProfile(userId, user = null) {
     const { data, error } = await supabase
@@ -62,20 +67,52 @@ export function AuthProvider({ children }) {
 
   async function clearInactiveSession() {
     verifiedSession.current = { accessToken: null, expiresAt: 0 };
+    sessionRef.current = null;
     setSession(null);
     setProfile(null);
     await supabase.auth.signOut({ scope: "local" }).catch(() => {});
   }
 
   const verifySession = useCallback(async ({ force = false } = {}) => {
+    let currentSession = null;
+    const preserveSession = () => {
+      const sessionToKeep = currentSession?.user?.id ? currentSession : sessionRef.current;
+      if (!sessionToKeep?.user?.id) return false;
+      setSession(sessionToKeep);
+      return true;
+    };
+
     try {
-      const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError || !currentSession?.user?.id || !currentSession.access_token) {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      currentSession = data?.session || null;
+      if (sessionError) {
+        if (isTransientAuthError(sessionError)) return preserveSession();
         verifiedSession.current = { accessToken: null, expiresAt: 0 };
         await supabase.auth.signOut({ scope: "local" }).catch(() => {});
         setSession(null);
         setProfile(null);
         return false;
+      }
+      if (!currentSession?.user?.id || !currentSession.access_token) {
+        verifiedSession.current = { accessToken: null, expiresAt: 0 };
+        await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+        setSession(null);
+        setProfile(null);
+        return false;
+      }
+
+      const refreshed = await refreshAuthSessionIfNeeded(supabase.auth, currentSession);
+      if (refreshed.error) {
+        if (isTransientAuthError(refreshed.error)) return preserveSession();
+        await clearInactiveSession();
+        return false;
+      }
+      if (refreshed.refreshed) {
+        currentSession = refreshed.session;
+        if (!currentSession?.user?.id || !currentSession.access_token) {
+          await clearInactiveSession();
+          return false;
+        }
       }
 
       const { accessToken, expiresAt } = verifiedSession.current;
@@ -86,6 +123,7 @@ export function AuthProvider({ children }) {
 
       // getSession reads the local token; getUser asks Supabase Auth to verify it.
       const { data: { user: verifiedUser }, error: userError } = await supabase.auth.getUser(currentSession.access_token);
+      if (userError && isTransientAuthError(userError)) return preserveSession();
       if (userError || !verifiedUser?.id || verifiedUser.id !== currentSession.user.id) {
         verifiedSession.current = { accessToken: null, expiresAt: 0 };
         await supabase.auth.signOut({ scope: "local" }).catch(() => {});
@@ -101,6 +139,7 @@ export function AuthProvider({ children }) {
         .select("is_active")
         .eq("id", verifiedUser.id)
         .maybeSingle();
+      if (profileError && isTransientAuthError(profileError)) return preserveSession();
       if (profileError || !accountProfile || accountProfile.is_active === false) {
         await clearInactiveSession();
         return false;
@@ -111,7 +150,8 @@ export function AuthProvider({ children }) {
         expiresAt: Math.min(sessionExpiresAt || Infinity, Date.now() + 60_000),
       };
       return true;
-    } catch {
+    } catch (error) {
+      if (isTransientAuthError(error)) return preserveSession();
       verifiedSession.current = { accessToken: null, expiresAt: 0 };
       await supabase.auth.signOut({ scope: "local" }).catch(() => {});
       setSession(null);
