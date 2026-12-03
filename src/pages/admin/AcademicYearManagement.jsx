@@ -175,7 +175,7 @@ export default function AcademicYearManagement() {
                         <div className="academic-year-actions">
                           <button
                             type="button"
-                            className={`btn btn-sm academic-year-action ${item.is_active ? "btn-outline" : "btn-success"}`}
+                            className={`btn btn-sm academic-year-action academic-year-toggle ${item.is_active ? "is-active" : "is-inactive"}`}
                             onClick={() => handleToggleActive(item)}
                           >
                             {item.is_active ? <PowerOff size={14} /> : <Power size={14} />}
@@ -183,7 +183,7 @@ export default function AcademicYearManagement() {
                           </button>
                           <button
                             type="button"
-                            className="btn btn-sm btn-danger academic-year-action"
+                            className="btn btn-sm academic-year-action academic-year-delete"
                             onClick={() => handleDelete(item)}
                           >
                             <Trash2 size={14} />

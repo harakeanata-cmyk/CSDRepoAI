@@ -5320,6 +5320,55 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 
 .academic-year-action {
   gap: 6px;
+  min-height: 34px;
+  border-radius: 8px;
+  font-weight: 650;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.academic-year-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.academic-year-action:focus-visible {
+  outline: 2px solid var(--brass-500);
+  outline-offset: 2px;
+}
+
+.academic-year-toggle.is-inactive {
+  border-color: var(--success-100);
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.academic-year-toggle.is-inactive:hover:not(:disabled) {
+  border-color: var(--success-600);
+  background: var(--success-600);
+  color: #fff;
+}
+
+.academic-year-toggle.is-active {
+  border-color: var(--warning-100);
+  background: var(--warning-100);
+  color: var(--warning-700);
+}
+
+.academic-year-toggle.is-active:hover:not(:disabled) {
+  border-color: var(--warning-600);
+  background: var(--warning-600);
+  color: #fff;
+}
+
+.academic-year-delete {
+  border-color: var(--danger-200);
+  background: transparent;
+  color: var(--danger-700);
+}
+
+.academic-year-delete:hover:not(:disabled) {
+  border-color: var(--danger-600);
+  background: var(--danger-600);
+  color: #fff;
 }
 
 @media (max-width: 640px) {
