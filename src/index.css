@@ -655,16 +655,14 @@ a {
   outline-offset: 3px;
 }
 
-.appearance-theme-fieldset,
-.appearance-mode-fieldset {
+.appearance-theme-fieldset {
   border: 0;
   margin: 18px 0 0;
   min-width: 0;
   padding: 0;
 }
 
-.appearance-theme-fieldset legend,
-.appearance-mode-fieldset legend {
+.appearance-theme-fieldset legend {
   color: var(--ink-900);
   font-size: 12.5px;
   font-weight: 600;
@@ -801,30 +799,6 @@ a {
   color: var(--ink-500);
   font-size: 11px;
   line-height: 1.4;
-}
-
-.appearance-mode-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.appearance-mode-option {
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  color: var(--ink-700);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  padding: 7px 11px;
-}
-
-.appearance-mode-option[aria-pressed="true"] {
-  background: var(--brass-50);
-  border-color: var(--brass-600);
-  color: var(--ink-900);
-  font-weight: 600;
 }
 
 .appearance-contrast-section {

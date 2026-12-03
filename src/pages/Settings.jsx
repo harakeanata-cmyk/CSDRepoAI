@@ -14,7 +14,6 @@ import {
   readThemeMode,
   saveIncreaseContrast,
   saveAppearance,
-  saveThemeMode,
 } from "../lib/appearance";
 
 const APPEARANCE_PREVIEW_COLORS = {
@@ -78,11 +77,6 @@ export default function Settings() {
     saveAppearance(themeKey, nextAppearance, customColors, themeMode, increaseContrast);
   }
 
-  function chooseThemeMode(nextThemeMode) {
-    setThemeMode(nextThemeMode);
-    saveThemeMode(themeKey, nextThemeMode);
-  }
-
   function chooseIncreaseContrast(nextValue) {
     setIncreaseContrast(nextValue);
     saveIncreaseContrast(themeKey, nextValue);
@@ -108,7 +102,7 @@ export default function Settings() {
           <div>
             <h2 style={{ fontSize: 16 }}>Appearance</h2>
             <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 3 }}>
-              Choose a color palette and light or night mode separately. Your preferences are saved on this device for your user.
+              Choose a color palette. Your preferences are saved on this device for your user.
             </p>
           </div>
           <fieldset className="appearance-theme-fieldset">
@@ -147,31 +141,6 @@ export default function Settings() {
             </div>
           </fieldset>
 
-          <fieldset className="appearance-mode-fieldset">
-            <legend>Theme mode</legend>
-            <div className="appearance-mode-options" role="group" aria-label="Theme mode">
-              {[
-                { value: "light", label: "Light" },
-                { value: "dark", label: "Dark" },
-                { value: "system", label: "Use system setting" },
-              ].map((option) => (
-                <button
-                  type="button"
-                  className="appearance-mode-option"
-                  key={option.value}
-                  aria-pressed={themeMode === option.value}
-                  onClick={() => chooseThemeMode(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          {themeMode === "system" && (
-            <p style={{ color: "var(--ink-500)", fontSize: 12.5, marginTop: 8 }}>
-              Follows your device’s light or dark appearance and updates when it changes.
-            </p>
-          )}
           <section className="appearance-contrast-section" aria-labelledby="appearance-contrast-heading">
             <h3 id="appearance-contrast-heading">Contrast</h3>
             <div className="appearance-contrast-control">
