@@ -3,6 +3,7 @@ import { toGenkitEndpoint } from "../lib/genkitUrl.js";
 import { getDocument, GlobalWorkerOptions, OPS } from "pdfjs-dist";
 import mammoth from "mammoth/mammoth.browser.js";
 import { readFileArrayBuffer } from "../lib/readFileArrayBuffer.js";
+import { compressImageToJpegBlob } from "../lib/imageCompression.js";
 
 const viteEnv = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : {};
 const GENKIT_METADATA_URL = viteEnv.VITE_GENKIT_METADATA_URL;
@@ -47,7 +48,7 @@ function logMetadataDebug(message, details) {
   if (viteEnv.DEV) console.debug(`[metadata] ${message}`, details);
 }
 
-export async function extractMetadataWithAI(documentText) {
+export async function extractMetadataWithAI(documentText, pageImages = []) {
   if (!GENKIT_EXTRACTION_URL) {
     return { unavailable: true };
   }
@@ -58,12 +59,15 @@ export async function extractMetadataWithAI(documentText) {
   const normalizedDocumentText = normalizeThesisBoilerplate(String(documentText || "").slice(0, 60000));
 
   try {
+    const requestBody = { documentText: normalizedDocumentText };
+    if (pageImages.length) requestBody.pageImages = pageImages;
+
     const response = await fetch(GENKIT_EXTRACTION_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ documentText: normalizedDocumentText }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
@@ -80,9 +84,26 @@ export async function extractMetadataWithAI(documentText) {
     });
     return payload;
   } catch (error) {
-    console.warn("Google Genkit metadata extraction unavailable, using local metadata extraction.", error);
+    if (pageImages.length) {
+      console.warn("Google Genkit image metadata extraction unavailable, using local metadata extraction.");
+    } else {
+      console.warn("Google Genkit metadata extraction unavailable, using local metadata extraction.", error);
+    }
     return { failed: true };
   }
+}
+
+export async function fileToJpegDataUrl(file, maxWidth = 1400, quality = 0.75) {
+  const blob = await compressImageToJpegBlob(file, { maxWidth, maxHeight: maxWidth, quality });
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("Could not encode the scanned page as a JPEG data URL."));
+    };
+    reader.onerror = () => reject(reader.error || new Error("Could not read the scanned page."));
+    reader.readAsDataURL(blob);
+  });
 }
 
 export async function suggestKeywordsWithAI({ title = "", abstract = "", text = "" }) {
@@ -189,6 +210,41 @@ export function suggestMetadata({ title = "", abstract = "", keywords = "" }) {
   };
 }
 
+export async function analyzeMetadataSuggestions({ title = "", abstract = "", keywords = "", text = "" }) {
+  const localSuggestions = suggestMetadata({ title, abstract, keywords });
+  const analysisText = String(text || "").trim() || [title, abstract, keywords].filter(Boolean).join("\n");
+  const hasMetadataEvidence = [title, abstract, keywords].some((value) => String(value || "").trim());
+  const aiSuggestions = hasMetadataEvidence && analysisText
+    ? await maybeAnalyzeWithGenkit({ title, abstract, keywords, text: analysisText })
+    : localSuggestions;
+  const sdgTags = mergeSdgTags(aiSuggestions?.sdgTags, localSuggestions.sdgTags);
+
+  return {
+    category: aiSuggestions?.category || localSuggestions.category,
+    keywords: Array.isArray(aiSuggestions?.keywords) && aiSuggestions.keywords.length
+      ? aiSuggestions.keywords
+      : localSuggestions.keywords,
+    analysisSource: GENKIT_ANALYSIS_URL ? "ai" : "local",
+    sdgTags,
+    sdgNames: sdgTags.map((id) => SDG_LIST.find((sdg) => sdg.id === id)?.title).filter(Boolean),
+  };
+}
+
+export function mergeSdgTags(aiTags, localTags) {
+  const validAiTags = [...new Set(
+    (Array.isArray(aiTags) ? aiTags : [])
+      .map(Number)
+      .filter((id) => Number.isInteger(id) && id >= 1 && id <= 17)
+  )].slice(0, 3);
+  if (validAiTags.length) return validAiTags;
+
+  return [...new Set(
+    (Array.isArray(localTags) ? localTags : [])
+      .map(Number)
+      .filter((id) => Number.isInteger(id) && id >= 1 && id <= 17)
+  )];
+}
+
 export async function analyzeResearchDocument(file) {
   if (!file) return null;
 
@@ -219,10 +275,11 @@ export async function analyzeResearchDocumentWithAI(file) {
   }
 
   const merged = mergeExtractedMetadata(extracted, abstract, aiMetadata, file);
-  const aiSuggestions = suggestMetadata({
+  const aiSuggestions = await analyzeMetadataSuggestions({
     title: merged.title,
     abstract: merged.abstract,
     keywords: merged.keywords,
+    text: documentText,
   });
   logMetadataDebug("AI extraction validation complete", {
     title: Boolean(merged.title),
@@ -269,14 +326,18 @@ async function readResearchDocument(file) {
 }
 
 async function buildLocalAnalysis(file, { documentText, extracted, abstract, source: manuscriptSource }) {
-  const metadata = await maybeAnalyzeWithGenkit({
-    title: extracted.title,
+  const title = resolveDocumentTitle(extracted.title, extracted.adviser);
+  const printedKeywords = extracted.keywords || "";
+  const initialSuggestions = await analyzeMetadataSuggestions({
+    title,
     abstract,
-    keywords: extracted.keywords,
+    keywords: printedKeywords,
     text: documentText,
   });
-  const title = resolveDocumentTitle(extracted.title, extracted.adviser);
-  const keywords = extracted.keywords || metadata.keywords.join(", ");
+  const keywords = printedKeywords || initialSuggestions.keywords.join(", ");
+  const metadata = keywords === printedKeywords
+    ? initialSuggestions
+    : await analyzeMetadataSuggestions({ title, abstract, keywords, text: documentText });
   logMetadataDebug("local metadata fallback ready", {
     title: Boolean(title),
     authors: extracted.authors.length,
@@ -1055,7 +1116,7 @@ function findTitleEndIndex(lines, title) {
 }
 
 function cleanMetadataLine(line) {
-  return line.replace(/^__(?:DOCX|PDF)_(?:BOLD|ITALIC)__/, "").trim();
+  return String(line || "").replace(/^__(?:DOCX|PDF)_(?:BOLD|ITALIC)__/, "").trim();
 }
 
 function isBoldMetadataLine(line) {

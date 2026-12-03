@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractMetadata, stripPageMarkers } from './ocr.js';
+import { extractMetadata, isOcrNameSupported, stripPageMarkers } from './ocr.js';
 import {
   extractDocumentFields,
   normalizeThesisBoilerplate,
@@ -52,7 +52,7 @@ This study presents a Tboli-to-English speech translation Android application us
 *Key words:* speech recognition; machine translation; Tboli-English`);
 
   assert.match(metadata.abstract, /This study presents a Tboli-to-English speech translation Android application/);
-  assert.equal(metadata.keywords, 'speech recognition; machine translation; Tboli-English');
+  assert.equal(metadata.keywords, 'speech recognition, machine translation, Tboli-English');
 });
 
 test('extractMetadata reads panel members from the Page 2 Approval Sheet', async () => {
@@ -73,6 +73,21 @@ Panel Member
   assert.equal(metadata.panelMembers, 'Maria Santos, Juan Dela Cruz');
 });
 
+test('extractMetadata prefers the approval-sheet adviser over the title-page adviser', async () => {
+  const metadata = await extractMetadata(`--- Page 1 ---
+END-TO-END SPEECH TRANSLATION
+Chrissandra Marchelle L. Bautista
+Vince Marc B. Sabado, MSIT
+Thesis Adviser
+Notre Dame of Marbel University
+--- Page 2 ---
+Approval Sheet
+Maria L. Santos, PhD
+Thesis Adviser`);
+
+  assert.equal(metadata.adviser, 'Maria L. Santos, PhD');
+});
+
 test('extractMetadata reports not_configured while returning heuristic fields', async () => {
   const metadata = await extractMetadata(`--- Page 1 ---
 END-TO-END SPEECH TRANSLATION
@@ -87,10 +102,34 @@ Abstrac This study presents a Tboli-to-English speech translation Android applic
 
   assert.equal(metadata.aiStatus, 'not_configured');
   assert.ok(metadata.title);
-  assert.ok(metadata.authors);
+  assert.equal(metadata.authors, 'Chrissandra Marchelle L. Bautista, Crislyn Joy D. Delgado');
   assert.ok(metadata.adviser);
   assert.ok(metadata.abstract);
   assert.ok(metadata.keywords);
+  assert.deepEqual(metadata.needsReview, []);
+});
+
+test('extractMetadata does not create keywords when the abstract has no printed keyword line', async () => {
+  const metadata = await extractMetadata(`--- Page 1 ---
+A COMPLETE RESEARCH TITLE ABOUT COMMUNITY HEALTH OUTCOMES
+Juan A. Dela Cruz
+Notre Dame of Marbel University
+--- Page 3 ---
+Abstract
+This study examines a community health program and its outcomes using a complete and coherent research methodology.`);
+
+  assert.equal(metadata.keywords, '');
+  assert.equal(metadata.keywordSource, 'none');
+});
+
+test('image-supported AI names allow OCR spelling differences while text-only names stay strict', () => {
+  const ocrText = 'Chrissandra Marchelle L. Bautista';
+  assert.equal(isOcrNameSupported('Chrissandra Marchelle L. Bautista', ocrText), true);
+  assert.equal(isOcrNameSupported('Chrissandra Marchelle L. Bautista', ocrText, true), true);
+  assert.equal(isOcrNameSupported('maria l santos', 'Maria L. Sntos'), false);
+  assert.equal(isOcrNameSupported('maria l santos', 'Maria L. Sntos', true), true);
+  assert.equal(isOcrNameSupported('Maria L. Santos', ocrText), false);
+  assert.equal(isOcrNameSupported('Maria L. Santos', ocrText, true), true);
 });
 
 test('extractDocumentFields does not use page-marker lines as title or author candidates', () => {

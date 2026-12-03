@@ -25,7 +25,7 @@ import Layout from "../../components/Layout";
 import { PageHeader, Field } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { digitizeAndArchive, scanDocuments, extractMetadata, expandUploadedFiles, reviewPaperFormat } from "../../services/ocr";
-import { suggestKeywordsWithAI, suggestMetadata } from "../../services/metadataSuggestions";
+import { analyzeMetadataSuggestions, fileToJpegDataUrl, suggestKeywordsWithAI } from "../../services/metadataSuggestions";
 import { getAcademicYears } from "../../services/academicYears";
 import { useUnloadWarning } from "../../lib/useUnloadWarning";
 import { SDG_LIST } from "../../lib/sdgList";
@@ -48,9 +48,41 @@ function stepIndexFor(step) {
   return 0;
 }
 
+function isUploadedImageFile(file) {
+  return Boolean(file?.type?.startsWith("image/") && !file.sourcePdf);
+}
+
+function applySdgOverrides(suggestedTags, overrides) {
+  const tags = new Set(suggestedTags);
+  for (const [id, included] of Object.entries(overrides)) {
+    if (included) tags.add(Number(id));
+    else tags.delete(Number(id));
+  }
+  return [...tags];
+}
+
+function MetadataBadge({ children }) {
+  return (
+    <span style={{
+      marginLeft: 7,
+      padding: "2px 6px",
+      border: "1px solid var(--brass-200)",
+      borderRadius: 999,
+      background: "var(--brass-50)",
+      color: "var(--ink-700)",
+      fontSize: 9.5,
+      fontWeight: 700,
+      verticalAlign: "middle",
+    }}>
+      {children}
+    </span>
+  );
+}
+
 export default function OCRScan({ isActive = true }) {
   const { user } = useAuth();
   const [files, setFiles] = useState([]);
+  const [pageImageEligible, setPageImageEligible] = useState([]);
   const [previews, setPreviews] = useState([]);
   const [ocrText, setOcrText] = useState("");
   const [scannedPageTexts, setScannedPageTexts] = useState([]);
@@ -65,6 +97,9 @@ export default function OCRScan({ isActive = true }) {
   const [canStopScan, setCanStopScan] = useState(false);
   const [meta, setMeta] = useState({ title: "", authors: "", academicYear: "", program: "", adviser: "", panelMembers: "", abstract: "", keywords: "" });
   const [sdgTags, setSdgTags] = useState([]);
+  const [sdgOverrides, setSdgOverrides] = useState({});
+  const [needsReview, setNeedsReview] = useState([]);
+  const [keywordSource, setKeywordSource] = useState("none");
   const [aiStatus, setAiStatus] = useState("idle");
   const [saveProgress, setSaveProgress] = useState({ completed: 0, total: 0 });
   const [saveEstimateSeconds, setSaveEstimateSeconds] = useState(null);
@@ -77,6 +112,7 @@ export default function OCRScan({ isActive = true }) {
   const [formatReview, setFormatReview] = useState({ status: "idle", message: "" });
   const [keywordSuggestions, setKeywordSuggestions] = useState([]);
   const [keywordSuggestionStatus, setKeywordSuggestionStatus] = useState("idle");
+  const sdgOverridesRef = useRef({});
   const [archiveConfirmationOpen, setArchiveConfirmationOpen] = useState(false);
   const fileInputRef = useRef(null);
   const scanAbortControllerRef = useRef(null);
@@ -120,11 +156,17 @@ export default function OCRScan({ isActive = true }) {
       if (sequence !== ocrDraftLoadSequence.current) return;
       if (draft?.files?.length) {
         setFiles(draft.files);
+        setPageImageEligible(draft.pageImageEligible || draft.files.map(isUploadedImageFile));
         setPreviews(draft.files.map((file) => URL.createObjectURL(file)));
         setScannedPageTexts(draft.scannedPageTexts || draft.files.map(() => null));
         setOcrText(draft.ocrText || "");
         setMeta((current) => ({ ...current, ...(draft.meta || {}) }));
         setSdgTags(draft.sdgTags || []);
+        const restoredSdgOverrides = draft.sdgOverrides || {};
+        sdgOverridesRef.current = restoredSdgOverrides;
+        setSdgOverrides(restoredSdgOverrides);
+        setNeedsReview(draft.needsReview || []);
+        setKeywordSource(draft.keywordSource || "none");
         setAiStatus(draft.aiStatus || "idle");
         setScanNotice(draft.scanNotice || "Saved OCR work restored. Continue reviewing the recognized pages or run OCR for any remaining pages.");
         setFormatReview(draft.formatReview || { status: "idle", message: "" });
@@ -162,12 +204,56 @@ export default function OCRScan({ isActive = true }) {
       ocrText,
       meta,
       sdgTags,
+      sdgOverrides,
+      needsReview,
+      keywordSource,
+      pageImageEligible,
       aiStatus,
       scanNotice,
       formatReview,
       step: step === "scanning" || step === "saving" ? (ocrText ? "scanned" : "idle") : step,
     }).catch(() => {});
-  }, [user?.id, ocrDraftLoadedFor, files, scannedPageTexts, ocrText, meta, sdgTags, aiStatus, scanNotice, formatReview, step]);
+  }, [user?.id, ocrDraftLoadedFor, files, pageImageEligible, scannedPageTexts, ocrText, meta, sdgTags, sdgOverrides, needsReview, keywordSource, aiStatus, scanNotice, formatReview, step]);
+
+  useEffect(() => {
+    if (step !== "scanned" || !ocrText.trim()) return undefined;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      const title = meta.title.trim();
+      const abstract = meta.abstract.trim();
+      const keywords = meta.keywords.trim();
+      if (!title && !abstract && !keywords) {
+        setSdgTags([]);
+        return;
+      }
+
+      if (!keywords && keywordSource !== "printed") setKeywordSuggestionStatus("loading");
+      try {
+        const analysis = await analyzeMetadataSuggestions({ title, abstract, keywords, text: ocrText });
+        if (!active) return;
+
+        setSdgTags(applySdgOverrides(analysis.sdgTags, sdgOverridesRef.current));
+        if (!keywords && keywordSource !== "printed") {
+          const suggestions = analysis.analysisSource === "ai"
+            ? { keywords: analysis.keywords, status: analysis.keywords.length ? "ready" : "empty" }
+            : await suggestKeywordsWithAI({ title, abstract, text: ocrText });
+          if (!active) return;
+          setKeywordSuggestions(suggestions.keywords);
+          setKeywordSuggestionStatus(suggestions.status);
+        } else {
+          setKeywordSuggestions([]);
+          setKeywordSuggestionStatus("idle");
+        }
+      } catch (error) {
+        if (active) console.error("Could not analyze the reviewed metadata.", error);
+      }
+    }, 350);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [step, ocrText, meta.title, meta.abstract, meta.keywords, keywordSource]);
 
   useEffect(() => {
     if (!archiveConfirmationOpen) return undefined;
@@ -205,6 +291,7 @@ async function loadFiles(list) {
     if (!expandedFiles.length) throw new Error("No readable pages were found in the selected file.");
 
     setFiles((prev) => [...prev, ...expandedFiles]);
+    setPageImageEligible((prev) => [...prev, ...expandedFiles.map(isUploadedImageFile)]);
     setPreviews((prev) => [...prev, ...expandedFiles.map((file) => URL.createObjectURL(file))]);
     setScannedPageTexts((prev) => [...prev, ...expandedFiles.map(() => null)]);
     setStep("idle");
@@ -228,10 +315,12 @@ function handleFile(e) {
   function removeFile(index) {
     URL.revokeObjectURL(previews[index]);
     const nextFiles = files.filter((_, i) => i !== index);
+    const nextPageImageEligible = pageImageEligible.filter((_, i) => i !== index);
     const nextPreviews = previews.filter((_, i) => i !== index);
     const nextScannedPageTexts = scannedPageTexts.filter((_, i) => i !== index);
     setScannedPageTexts(nextScannedPageTexts);
     setFiles(nextFiles);
+    setPageImageEligible(nextPageImageEligible);
     setPreviews(nextPreviews);
     setTotalPages(nextFiles.length);
     setDonePages(nextScannedPageTexts.filter((text) => text !== null && text !== undefined).length);
@@ -240,6 +329,10 @@ function handleFile(e) {
       setOcrText("");
       setMeta({ title: "", authors: "", academicYear: "", program: "", adviser: "", panelMembers: "", abstract: "", keywords: "" });
       setSdgTags([]);
+      setSdgOverrides({});
+      sdgOverridesRef.current = {};
+      setNeedsReview([]);
+      setKeywordSource("none");
     }
     setPreviewIndex(null);
     setPreviewZoom(1);
@@ -254,6 +347,13 @@ function handleFile(e) {
     if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
 
     setFiles((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, item);
+      return next;
+    });
+
+    setPageImageEligible((prev) => {
       const next = [...prev];
       const [item] = next.splice(fromIndex, 1);
       next.splice(toIndex, 0, item);
@@ -382,10 +482,22 @@ function handleFile(e) {
         return;
       }
 
-      let extractedMetadata = null;
       if ((!hadPreviousText || !meta.title.trim()) && combinedText.trim()) {
-        const extracted = await extractMetadata(combinedMetadataText);
-        extractedMetadata = extracted;
+        const abstractPageIndex = nextMetadataPageTexts.findIndex((pageText) =>
+          /^\s*abstrac?t\b/im.test(String(pageText || ""))
+        );
+        const candidatePageIndices = [...new Set([0, 1, abstractPageIndex])]
+          .filter((index) => index >= 0 && pageImageEligible[index])
+          .slice(0, 4);
+        let pageImages = [];
+        try {
+          pageImages = await Promise.all(candidatePageIndices.map((index) => fileToJpegDataUrl(files[index])));
+        } catch (error) {
+          console.warn("Could not prepare page images for metadata extraction; using OCR text only.", error);
+          pageImages = [];
+        }
+
+        const extracted = await extractMetadata(combinedMetadataText, { pageImages });
         setMeta({
           title: extracted.title,
           authors: extracted.authors,
@@ -396,27 +508,12 @@ function handleFile(e) {
           abstract: extracted.abstract,
           keywords: extracted.keywords,
         });
-        setSdgTags(suggestMetadata({
-          title: extracted.title,
-          abstract: extracted.abstract,
-          keywords: extracted.keywords,
-        }).sdgTags);
+        setSdgTags([]);
+        setSdgOverrides({});
+        sdgOverridesRef.current = {};
+        setNeedsReview(extracted.needsReview || []);
+        setKeywordSource(extracted.keywordSource || (extracted.keywords ? "printed" : "none"));
         setAiStatus(extracted.aiStatus || "failed");
-      } else {
-        setSdgTags(suggestMetadata(meta).sdgTags);
-      }
-
-      const currentKeywords = extractedMetadata ? extractedMetadata.keywords : meta.keywords;
-      if (!String(currentKeywords || "").trim() && combinedMetadataText.trim()) {
-        setKeywordSuggestionStatus("loading");
-        suggestKeywordsWithAI({
-          title: extractedMetadata?.title || meta.title,
-          abstract: extractedMetadata?.abstract || meta.abstract,
-          text: combinedMetadataText,
-        }).then(({ keywords, status }) => {
-          setKeywordSuggestions(keywords);
-          setKeywordSuggestionStatus(status);
-        });
       }
 
       const formatResult = await reviewPaperFormat(combinedText);
@@ -508,6 +605,7 @@ function handleFile(e) {
     setArchiveConfirmationOpen(false);
     previews.forEach((preview) => URL.revokeObjectURL(preview));
     setFiles([]);
+    setPageImageEligible([]);
     setPreviews([]);
     setOcrText("");
     setScannedPageTexts([]);
@@ -523,6 +621,10 @@ function handleFile(e) {
     setCanStopScan(false);
     setMeta({ title: "", authors: "", academicYear: "", program: "", adviser: "", panelMembers: "", abstract: "", keywords: "" });
     setSdgTags([]);
+    setSdgOverrides({});
+    sdgOverridesRef.current = {};
+    setNeedsReview([]);
+    setKeywordSource("none");
     setAiStatus("idle");
     setKeywordSuggestions([]);
     setKeywordSuggestionStatus("idle");
@@ -549,12 +651,20 @@ function handleFile(e) {
       return { ...current, keywords: terms.join(", ") };
     });
     setKeywordSuggestions((current) => current.filter((keyword) => keyword !== suggestion));
+    setKeywordSource("suggested");
+  }
+
+  function handleKeywordsChange(event) {
+    setMeta((current) => ({ ...current, keywords: event.target.value }));
+    setKeywordSource(event.target.value.trim() ? "edited" : "none");
   }
 
   function toggleSdg(id) {
-    setSdgTags((current) => current.includes(id)
-      ? current.filter((tag) => tag !== id)
-      : [...current, id]);
+    const included = !sdgTags.includes(id);
+    setSdgTags(included ? [...sdgTags, id] : sdgTags.filter((tag) => tag !== id));
+    const overrides = { ...sdgOverridesRef.current, [id]: included };
+    sdgOverridesRef.current = overrides;
+    setSdgOverrides(overrides);
   }
 
   const stagePreview = previews[currentPage - 1] || previews[0];
@@ -862,7 +972,7 @@ function handleFile(e) {
             </div>
           )}
           <p style={{ fontSize: 11.5, color: "var(--ink-500)", marginTop: -8 }}>
-            Fields below were parsed from the title page. Please review and correct before archiving.
+            Fields were extracted from the scanned pages. Please review and correct before archiving.
           </p>
 
           {!ocrRecordCheck.ok && (
@@ -901,57 +1011,30 @@ function handleFile(e) {
             </div>
           )}
 
-          <Field label={<span><PenLine size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Title</span>}>
+          <Field label={<span><PenLine size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Research Title{needsReview.includes("title") && <MetadataBadge>Please verify</MetadataBadge>}</span>}>
             <input className="input" value={meta.title} onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value }))} required />
           </Field>
 
-          <div className="ocr-field-grid">
-            <Field label={<span><Users size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Authors (comma-separated)</span>}>
-              <input className="input" value={meta.authors} onChange={handleAuthorsChange} required />
-              <small style={{ display: "block", marginTop: 6, color: "var(--ink-500)", fontSize: 11 }}>
-                Keep each author's full printed name, including the middle name or initial.
-              </small>
-            </Field>
-            <Field label={<span><GraduationCap size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Adviser</span>}>
-              <input className="input" value={meta.adviser} onChange={(e) => setMeta((m) => ({ ...m, adviser: e.target.value }))} />
-            </Field>
-          </div>
-
-          <Field label={<span><Users size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Panel Members, including the chair (3 total; comma-separated)</span>}>
-            <input className="input" value={meta.panelMembers} onChange={(e) => setMeta((m) => ({ ...m, panelMembers: e.target.value }))} />
-            <small style={{ display: "block", marginTop: 6, color: "var(--ink-500)", fontSize: 11 }}>
-              Keep each full printed name, including the middle name or initial, and verify it against the approval sheet.
-            </small>
-          </Field>
-
-          <Field label={<span><Quote size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Abstract</span>}>
+          <Field label={<span><Quote size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Abstract{needsReview.includes("abstract") && <MetadataBadge>Please verify</MetadataBadge>}</span>}>
             <textarea className="input" rows={3} value={meta.abstract} onChange={(e) => setMeta((m) => ({ ...m, abstract: e.target.value }))} />
           </Field>
 
-          <div className="ocr-field-grid">
-            <Field label={<span><Tags size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Keywords (comma-separated)</span>}>
-              <input className="input" value={meta.keywords} onChange={(e) => setMeta((m) => ({ ...m, keywords: e.target.value }))} />
-            </Field>
-            <Field label={<span><CalendarDays size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Academic year</span>}>
-              <select className="input" value={meta.academicYear} onChange={(e) => setMeta((m) => ({ ...m, academicYear: e.target.value }))} required>
-                <option value="">Select academic year</option>
-                {academicYears.map((year) => (
-                  <option key={year} value={year}>{year}</option>
-                ))}
-              </select>
-            </Field>
-          </div>
-
-          <Field label={<span><GraduationCap size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Program</span>}>
-            <select className="input" value={meta.program} onChange={(e) => setMeta((m) => ({ ...m, program: e.target.value }))} required>
-              <option value="">Select program</option>
-              {PROGRAM_OPTIONS.map((program) => (
-                <option key={program.value} value={program.value}>{program.label}</option>
-              ))}
-            </select>
+          <Field label={<span><Users size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Authors (comma-separated){needsReview.includes("authors") && <MetadataBadge>Please verify</MetadataBadge>}</span>}>
+            <input className="input" value={meta.authors} onChange={handleAuthorsChange} required />
+            <small style={{ display: "block", marginTop: 6, color: "var(--ink-500)", fontSize: 11 }}>
+              Keep each author's full printed name, including the middle name or initial.
+            </small>
           </Field>
 
-          <Field label={<span><Tags size={11} style={{ verticalAlign: -1, marginRight: 4 }} />SDG alignment (auto-detected; adjust as needed)</span>}>
+          <Field label={<span><GraduationCap size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Adviser{needsReview.includes("adviser") && <MetadataBadge>Please verify</MetadataBadge>}</span>}>
+            <input className="input" value={meta.adviser} onChange={(e) => setMeta((m) => ({ ...m, adviser: e.target.value }))} />
+          </Field>
+
+          <Field label={<span><Tags size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Keywords (comma-separated){needsReview.includes("keywords") && <MetadataBadge>Please verify</MetadataBadge>}{keywordSource === "suggested" && <MetadataBadge>Suggested</MetadataBadge>}</span>}>
+            <input className="input" value={meta.keywords} onChange={handleKeywordsChange} />
+          </Field>
+
+          <Field label={<span><Tags size={11} style={{ verticalAlign: -1, marginRight: 4 }} />SDG Classification</span>}>
             <div className="sdg-grid">
               {SDG_LIST.map((sdg) => (
                 <button type="button" key={sdg.id} onClick={() => toggleSdg(sdg.id)} className={`sdg-chip${sdgTags.includes(sdg.id) ? " selected" : ""}`} aria-pressed={sdgTags.includes(sdg.id)}>
@@ -962,9 +1045,35 @@ function handleFile(e) {
             </div>
           </Field>
 
+          <Field label={<span><Users size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Panel Members, including the chair (3 total; comma-separated)</span>}>
+            <input className="input" value={meta.panelMembers} onChange={(e) => setMeta((m) => ({ ...m, panelMembers: e.target.value }))} />
+            <small style={{ display: "block", marginTop: 6, color: "var(--ink-500)", fontSize: 11 }}>
+              Keep each full printed name, including the middle name or initial, and verify it against the approval sheet.
+            </small>
+          </Field>
+
+          <div className="ocr-field-grid">
+            <Field label={<span><CalendarDays size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Academic year</span>}>
+              <select className="input" value={meta.academicYear} onChange={(e) => setMeta((m) => ({ ...m, academicYear: e.target.value }))} required>
+                <option value="">Select academic year</option>
+                {academicYears.map((year) => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label={<span><GraduationCap size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Program</span>}>
+              <select className="input" value={meta.program} onChange={(e) => setMeta((m) => ({ ...m, program: e.target.value }))} required>
+                <option value="">Select program</option>
+                {PROGRAM_OPTIONS.map((program) => (
+                  <option key={program.value} value={program.value}>{program.label}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
           {!meta.keywords.trim() && keywordSuggestionStatus !== "idle" && (
             <div className={`metadata-analysis${keywordSuggestionStatus === "loading" ? " analyzing" : keywordSuggestionStatus === "unavailable" ? " error" : ""}`} role="status" aria-live="polite">
-              <strong>AI keyword suggestions</strong>
+              <strong>AI keyword suggestions{keywordSuggestions.length > 0 && <MetadataBadge>Suggested</MetadataBadge>}</strong>
               <span>
                 {keywordSuggestionStatus === "loading"
                   ? "Finding terms relevant to this paper…"

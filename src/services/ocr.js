@@ -8,6 +8,7 @@ import { createUniqueStorageToken } from "../lib/storagePath.js";
 import { comparePaperFormats, formatSectionLabels } from "../lib/paperFormat.js";
 import { validateOcrResearchRecord } from "../lib/ocrValidation.js";
 import { readFileArrayBuffer } from "../lib/readFileArrayBuffer.js";
+import { compressImageToJpegBlob } from "../lib/imageCompression.js";
 
 /**
  * OCR Digitization Module
@@ -477,19 +478,7 @@ async function compressPageImage(file, { maxDimension = 1800, quality = 0.82 } =
   if (!file.type?.startsWith("image/") || file.type === "image/gif") return file;
 
   try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
-    const width = Math.round(bitmap.width * scale);
-    const height = Math.round(bitmap.height * scale);
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close?.();
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    const blob = await compressImageToJpegBlob(file, { maxWidth: maxDimension, maxHeight: maxDimension, quality });
     if (!blob || blob.size >= file.size) return file; // compression didn't help, keep original
 
     const newName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
@@ -572,13 +561,14 @@ async function uploadResearchDocument(file, { onProgress } = {}) {
  * It's a starting point, not a guarantee — the admin reviews and corrects
  * the fields before archiving (see OCRScan.jsx).
  */
-export async function extractMetadata(rawText) {
+export async function extractMetadata(rawText, options = {}) {
+  const pageImages = Array.isArray(options.pageImages) ? options.pageImages : [];
   const parserText = stripPageMarkers(rawText);
   const cleanedText = parserText.replace(/__DOCX_(?:BOLD|ITALIC)__/g, "");
   const approvalNarrative = extractOcrApprovalNarrative(cleanedText);
   const fallback = extractDocumentFields(parserText);
   const cover = extractOcrCoverMetadata(rawText);
-  const aiMetadata = await extractMetadataWithAI(cleanedText);
+  const aiMetadata = await extractMetadataWithAI(cleanedText, pageImages);
   const aiStatus = aiMetadata?.unavailable
     ? "not_configured"
     : aiMetadata?.failed
@@ -587,17 +577,21 @@ export async function extractMetadata(rawText) {
         ? "ok"
         : "failed";
 
-  const fallbackKeywords = String(fallback.keywords || "").trim();
-  const aiKeywords = Array.isArray(aiMetadata?.keywords)
-    ? aiMetadata.keywords.filter(Boolean).join(", ")
-    : String(aiMetadata?.keywords || "").trim();
-  const keywords = fallbackKeywords || aiKeywords;
+  const fallbackKeywords = normalizePrintedKeywords(fallback.keywords);
+  const aiKeywords = normalizePrintedKeywords(aiMetadata?.keywords);
+  const hasPrintedKeywordLine = /(?:^|\n)\s*\*?\s*key\s*words?\s*\*?\s*[:\-]/im.test(cleanedText);
+  const keywords = fallbackKeywords || ((pageImages.length || hasPrintedKeywordLine) && aiKeywords ? aiKeywords : "");
+  const keywordSource = keywords ? "printed" : "none";
 
   const narrativeTitle = approvalNarrative?.title;
   const fallbackTitle = narrativeTitle || (isUsableMetadataTitle(cover.title) ? cover.title
     : isUsableMetadataTitle(fallback.title) ? fallback.title : "");
-  const aiTitle = isUsableMetadataTitle(aiMetadata?.title) ? String(aiMetadata.title).trim() : "";
-  const title = narrativeTitle || chooseMostCompleteOcrTitle(fallbackTitle, aiTitle);
+  const aiTitle = isUsableMetadataTitle(aiMetadata?.title)
+    ? String(aiMetadata.title).replace(/\s+/g, " ").trim()
+    : "";
+  const title = pageImages.length
+    ? aiTitle || fallbackTitle
+    : narrativeTitle || chooseMostCompleteOcrTitle(fallbackTitle, aiTitle);
 
   // A short final title line (for example, "Vision Transformer") can look
   // like a name to the generic metadata parser. Drop candidates that are
@@ -605,35 +599,43 @@ export async function extractMetadata(rawText) {
   const fallbackAuthors = filterTitleOverlapAuthors(fallback.authors, title);
   const aiAuthors = filterTitleOverlapAuthors(aiMetadata?.authors, title);
   const coverAuthors = filterTitleOverlapAuthors(cover.authors, title);
+  const approvalAdviser = extractOcrApprovalAdviser(rawText);
+  const aiAdviser = String(aiMetadata?.adviser || "").replace(/\s+/g, " ").trim();
+  const adviser = pageImages.length && aiAdviser && isOcrNameSupported(aiAdviser, cleanedText, true)
+    ? aiAdviser
+    : approvalAdviser || fallback.adviser || cover.adviser || aiAdviser;
   const hasPresentedByAuthors = coverAuthors.length > 0;
   const narrativeAuthors = (approvalNarrative?.authors || [])
     .filter((author) => isOcrNameSupported(author, cleanedText));
   const localAuthors = narrativeAuthors.length
     ? narrativeAuthors
     : hasPresentedByAuthors ? coverAuthors : mergeOcrPeople(fallbackAuthors, coverAuthors, 6);
-  const supportedAiAuthors = aiAuthors.filter((author) => isOcrNameSupported(author, cleanedText));
-  const authors = narrativeAuthors.length || hasPresentedByAuthors
-    ? localAuthors.join(", ")
-    : mergeOcrPeople(localAuthors, supportedAiAuthors, 6, true).join(", ");
+  const supportedAiAuthors = aiAuthors.filter((author) => isOcrNameSupported(author, cleanedText, pageImages.length > 0));
+  const selectedAuthors = pageImages.length && supportedAiAuthors.length
+    ? mergeOcrPeople([], supportedAiAuthors, 6)
+    : narrativeAuthors.length || hasPresentedByAuthors
+      ? localAuthors
+      : mergeOcrPeople(localAuthors, supportedAiAuthors, 6, true);
+  const adviserIdentity = personNameIdentityKey(adviser);
+  const authors = selectedAuthors
+    .filter((author) => personNameIdentityKey(author) !== adviserIdentity)
+    .join(", ");
 
   const fallbackAbstract = String(fallback.abstract || "").trim();
   const aiAbstract = String(aiMetadata?.abstract || "").trim();
-  const abstract = fallbackAbstract.length >= 80 ? fallbackAbstract : aiAbstract || fallbackAbstract;
+  const abstract = deduplicateAbstract(pageImages.length && aiAbstract
+    ? aiAbstract
+    : fallbackAbstract.length >= 80 ? fallbackAbstract : aiAbstract || fallbackAbstract);
   const approvalPanelMembers = extractOcrApprovalPanelMembers(rawText);
   const fallbackPanelMembers = [
     ...approvalPanelMembers,
     ...cover.panelMembers,
     ...(Array.isArray(fallback.panelMembers) ? fallback.panelMembers : []),
   ];
-  const aiPanelMembers = Array.isArray(aiMetadata?.panelMembers) ? aiMetadata.panelMembers : [];
-  const excludedPanelMembers = new Set([fallback.adviser, cover.adviser, aiMetadata?.adviser, ...localAuthors, ...supportedAiAuthors]
+  const excludedPanelMembers = new Set([adviser, ...selectedAuthors, ...supportedAiAuthors]
     .map(personNameIdentityKey)
     .filter(Boolean));
-  // Prefer names tied to a panel caption by local parsing. AI can fill gaps
-  // only when its spelling is supported by the scanned text, which prevents
-  // a plausible-looking but invented third panel member from being archived.
-  const supportedAiPanelMembers = aiPanelMembers.filter((member) => isOcrNameSupported(member, cleanedText));
-  const combinedPanelMembers = mergeOcrPeople(fallbackPanelMembers, supportedAiPanelMembers, 6, true)
+  const combinedPanelMembers = mergeOcrPeople(fallbackPanelMembers, [], 6, true)
     .filter((member) => !excludedPanelMembers.has(personNameIdentityKey(member))
       && isOcrPanelCandidate(member, cleanedText))
     .slice(0, 3);
@@ -642,12 +644,26 @@ export async function extractMetadata(rawText) {
   return {
     title,
     authors,
-    adviser: String(cover.adviser || fallback.adviser || aiMetadata?.adviser || "").trim(),
+    adviser,
     panelMembers,
     abstract,
     keywords,
+    keywordSource,
+    needsReview: Array.isArray(aiMetadata?.needsReview) ? aiMetadata.needsReview : [],
     aiStatus,
   };
+}
+
+function normalizePrintedKeywords(value) {
+  const values = Array.isArray(value) ? value : String(value || "").split(/[;,]+/);
+  return [...new Set(values
+    .map((keyword) => String(keyword || "").replace(/\s+/g, " ").trim())
+    .filter(Boolean))].slice(0, 8).join(", ");
+}
+
+function deduplicateAbstract(value) {
+  const sentences = String(value || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/);
+  return [...new Map(sentences.map((sentence) => [sentence.toLocaleLowerCase(), sentence])).values()].join(" ");
 }
 
 function extractOcrApprovalNarrative(documentText) {
@@ -693,10 +709,49 @@ function chooseMostCompleteOcrTitle(localTitle, aiTitle) {
   return matched / Math.max(localWords.length, 1) >= 0.7 ? aiTitle : localTitle;
 }
 
-function isOcrNameSupported(name, documentText) {
+export function isOcrNameSupported(name, documentText, allowImageName = false) {
   const nameWords = normalizeOcrPersonName(name).split(/\s+/).filter((word) => word.length > 1);
   const documentWords = new Set(normalizeOcrPersonName(documentText).split(/\s+/).filter(Boolean));
-  return nameWords.length >= 2 && nameWords.filter((word) => documentWords.has(word)).length >= 2;
+  const strictMatch = nameWords.length >= 2 && nameWords.filter((word) => documentWords.has(word)).length >= 2;
+  if (!allowImageName || strictMatch) return strictMatch;
+  if (countCapitalizedNameTokens(name) >= 2) return true;
+
+  const ocrLines = String(documentText || "")
+    .split(/\r?\n/)
+    .map((line) => normalizeOcrPersonName(line).split(/\s+/).filter((word) => word.length > 1));
+  return nameWords.length >= 2 && ocrLines.some((line) => {
+    let cursor = 0;
+    for (const word of nameWords) {
+      const matchIndex = line.findIndex((ocrWord, index) => index >= cursor && editDistanceAtMostTwo(word, ocrWord));
+      if (matchIndex < 0) return false;
+      cursor = matchIndex + 1;
+    }
+    return true;
+  });
+}
+
+function countCapitalizedNameTokens(name) {
+  return (String(name || "").match(/(?:^|[\s,])(?:[A-Z][A-Za-z'-]*|[A-Z]\.?)(?=$|[\s,])/g) || []).length;
+}
+
+function editDistanceAtMostTwo(first, second) {
+  if (Math.abs(first.length - second.length) > 2) return false;
+  const previous = Array.from({ length: second.length + 1 }, (_, index) => index);
+  for (let firstIndex = 0; firstIndex < first.length; firstIndex += 1) {
+    let diagonal = previous[0];
+    previous[0] = firstIndex + 1;
+    for (let secondIndex = 0; secondIndex < second.length; secondIndex += 1) {
+      const above = previous[secondIndex + 1];
+      previous[secondIndex + 1] = Math.min(
+        previous[secondIndex + 1] + 1,
+        previous[secondIndex] + 1,
+        diagonal + (first[firstIndex] === second[secondIndex] ? 0 : 1)
+      );
+      diagonal = above;
+    }
+    if (Math.min(...previous) > 2) return false;
+  }
+  return previous[second.length] <= 2;
 }
 
 function isOcrPanelCandidate(name, documentText) {
@@ -780,6 +835,12 @@ function extractOcrApprovalPanelMembers(rawText) {
   const approvalPage = pages.slice(1).find((page) => /approval\s*sheet|panel\s*(?:chair|members?|ists?|of\s+examiners)/i.test(page));
   if (!approvalPage) return [];
   return extractDocumentFields(approvalPage).panelMembers || [];
+}
+
+function extractOcrApprovalAdviser(rawText) {
+  const pages = String(rawText || "").split(/-{2,}\s*Page\s+\d+\s*-{2,}/i);
+  const approvalPage = pages.slice(1).find((page) => /approval\s*sheet/i.test(page));
+  return approvalPage ? String(extractDocumentFields(approvalPage).adviser || "").trim() : "";
 }
 
 // Some older thesis covers place the institution letterhead before the title,
@@ -988,7 +1049,6 @@ function hasUsableAiMetadata(metadata) {
     metadata.title
     || metadata.abstract
     || metadata.adviser
-    || (Array.isArray(metadata.panelMembers) && metadata.panelMembers.length)
     || (Array.isArray(metadata.authors) && metadata.authors.length)
     || (Array.isArray(metadata.keywords) && metadata.keywords.length)
   ));

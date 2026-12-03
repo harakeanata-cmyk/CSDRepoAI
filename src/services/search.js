@@ -1,8 +1,9 @@
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from "../lib/supabaseClient.js";
 import { toGenkitEndpoint } from "../lib/genkitUrl.js";
 import { rankSearchResults } from "../lib/searchRanking.js";
 
-const GENKIT_SEARCH_URL = toGenkitEndpoint(import.meta.env.VITE_GENKIT_SEARCH_URL, "search");
+const viteEnv = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : {};
+const GENKIT_SEARCH_URL = toGenkitEndpoint(viteEnv.VITE_GENKIT_SEARCH_URL, "search");
 const GENKIT_DUPLICATE_URL = toGenkitEndpoint(GENKIT_SEARCH_URL, "check-duplicate");
 export async function checkResearchDuplicate({ title, abstract, keywords = [], documentText = "", excludePaperId }) {
   if (!GENKIT_DUPLICATE_URL || GENKIT_DUPLICATE_URL === GENKIT_SEARCH_URL) {

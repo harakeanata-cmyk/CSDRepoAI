@@ -35,7 +35,7 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "4mb" }));
 
 app.get("/api/admin/users", async (req, res) => {
   const accessToken = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
@@ -471,14 +471,21 @@ app.post("/metadata", async (req, res) => {
 });
 
 app.post("/extract-metadata", async (req, res) => {
-  const { documentText } = req.body || {};
+  const { documentText, pageImages } = req.body || {};
 
-  if (!documentText || !documentText.trim()) {
+  if (typeof documentText !== "string" || !documentText.trim()) {
     return res.status(400).json({ error: "documentText is required" });
+  }
+  if (pageImages !== undefined && (
+    !Array.isArray(pageImages)
+    || pageImages.length > 4
+    || pageImages.some((image) => typeof image !== "string" || !image.startsWith("data:image/jpeg;base64,"))
+  )) {
+    return res.status(400).json({ error: "pageImages must contain at most 4 JPEG data URLs." });
   }
 
   try {
-    const result = await extractMetadataFlow({ documentText });
+    const result = await extractMetadataFlow({ documentText, ...(pageImages ? { pageImages } : {}) });
     res.json(result);
   } catch (error) {
     console.error("[genkit] /extract-metadata failed:", error);
