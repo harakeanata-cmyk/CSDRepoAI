@@ -97,7 +97,7 @@ export default function AcademicYearManagement() {
         description="Create the academic terms available throughout the repository so submissions and OCR review use a consistent list."
       />
 
-      <div className="card card-pad" style={{ maxWidth: 760 }}>
+      <div className="card card-pad" style={{ maxWidth: 760, margin: "0 auto" }}>
         <form onSubmit={handleCreate} style={{ display: "grid", gap: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--brass-700)", fontWeight: 700 }}>
             <CalendarRange size={16} />
@@ -133,7 +133,7 @@ export default function AcademicYearManagement() {
         </form>
       </div>
 
-      <div className="card card-pad" style={{ marginTop: 24, maxWidth: 760 }}>
+      <div className="card card-pad" style={{ margin: "24px auto 0", maxWidth: 760 }}>
         <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink-500)", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>
           Available academic years
         </div>
