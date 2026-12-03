@@ -206,101 +206,120 @@ export default function Login() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <header className="auth-header">
-          <div className="auth-logo-badge">
-            <img src="/logo.png" alt="CSDRepoAI logo" className="auth-logo-image" />
+        <aside className="auth-header" aria-label="CSDRepoAI introduction">
+          <div className="auth-brand-lockup">
+            <div className="auth-logo-badge">
+              <img src="/logo.png" alt="CSDRepoAI logo" className="auth-logo-image" />
+            </div>
           </div>
-          <h1 className="auth-logo-wordmark">CSDRepoAI</h1>
-          <p className="auth-logo-subtitle">Notre Dame of Marbel University</p>
-        </header>
 
-        <div className="auth-body">
-          {!isOnline && (
-            <p className="auth-error auth-connection-error" role="alert">
-              No internet connection. Please connect to the internet and try again.
-            </p>
-          )}
-          <form onSubmit={handleSubmit} className="auth-form">
-            <h2>{resetComplete ? "Password reset complete" : recoveryActive ? "Set a new password" : showResetPrompt ? "Reset your password" : "Sign in to your account"}</h2>
-            <p className="auth-form-sub">
-              {resetComplete
-                ? "Your password has been reset successfully. You can now sign in with your new password."
-                : recoveryActive
-                ? "Use the password reset link to choose a new password for your account."
-                : showResetPrompt
-                  ? "Enter your email and we will send you a password reset link."
-                  : "Use your institutional credentials."}
-            </p>
+          <div className="auth-welcome-copy">
+            <p className="auth-eyebrow">Research repository</p>
+            <h2>Welcome to your <span>research hub.</span></h2>
+            <p>Discover, preserve, and share the work shaping our community.</p>
+          </div>
 
-            {recoveryActive && (
-              <>
-                <Field label="New password">
-                  <div className="password-field">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="New password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      required
-                      className="input password-input"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((value) => !value)}
-                      className="password-toggle"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </Field>
-                <Field label="Confirm new password">
-                  <div className="password-field">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Confirm new password"
-                      value={confirmNewPassword}
-                      onChange={(e) => setConfirmNewPassword(e.target.value)}
-                      required
-                      className="input password-input"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((value) => !value)}
-                      className="password-toggle"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </Field>
-              </>
+          <div className="auth-header-footer">
+            <span className="auth-footer-mark" aria-hidden="true" />
+            <span>Student research, made accessible.</span>
+          </div>
+        </aside>
+
+        <main className="auth-body">
+          <div className="auth-side-brand">
+            <h1 className="auth-side-wordmark">CSDRepoAI</h1>
+            <p className="auth-side-subtitle">Notre Dame of Marbel University</p>
+          </div>
+          <div className="auth-form-wrap">
+            {!isOnline && (
+              <p className="auth-error auth-connection-error" role="alert">
+                No internet connection. Please connect to the internet and try again.
+              </p>
             )}
+            <p className="auth-form-eyebrow">CSDRepoAI account access</p>
+            <form onSubmit={handleSubmit} className="auth-form">
+              <h2>
+                {resetComplete ? "Password reset complete" : recoveryActive ? "Set a new password" : showResetPrompt ? "Reset your password" : "Welcome back"}
+              </h2>
+              <p className="auth-form-sub">
+                {resetComplete
+                  ? "Your password has been reset successfully. You can now sign in with your new password."
+                  : recoveryActive
+                  ? "Use the password reset link to choose a new password for your account."
+                  : showResetPrompt
+                    ? "Enter your email and we will send you a password reset link."
+                    : "Sign in with your institutional credentials to continue."}
+              </p>
 
-            {!recoveryActive && !resetComplete && (
-              <Field label="Email">
-                <input
-                  type="email"
-                  placeholder="you@ndmu.edu.ph"
-                  value={form.email}
-                  onChange={update("email")}
-                  required
-                  className="input"
-                />
-              </Field>
-            )}
+              {recoveryActive && (
+                <>
+                  <Field label="New password">
+                    <div className="password-field">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        placeholder="New password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        required
+                        className="input password-input"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((value) => !value)}
+                        className="password-toggle"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </Field>
+                  <Field label="Confirm new password">
+                    <div className="password-field">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Confirm new password"
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        required
+                        className="input password-input"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((value) => !value)}
+                        className="password-toggle"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </Field>
+                </>
+              )}
 
-            {!showResetPrompt && !recoveryActive && !resetComplete && (
-              <Field label="Password">
-                <div className="password-field">
+              {!recoveryActive && !resetComplete && (
+                <Field label="Email">
                   <input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Password"
-                    value={form.password}
-                    onChange={update("password")}
+                    type="email"
+                    placeholder="you@ndmu.edu.ph"
+                    value={form.email}
+                    onChange={update("email")}
                     required
-                    className="input password-input"
+                    className="input"
                   />
+                </Field>
+              )}
+
+              {!showResetPrompt && !recoveryActive && !resetComplete && (
+                <Field label="Password">
+                  <div className="password-field">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Password"
+                      value={form.password}
+                      onChange={update("password")}
+                      required
+                      className="input password-input"
+                    />
                   <button
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
@@ -309,57 +328,56 @@ export default function Login() {
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
-                </div>
-              </Field>
-            )}
+                  </div>
+                </Field>
+              )}
 
-            {error && <p className="auth-error">{error}</p>}
-            {info && <p className="auth-info">{info}</p>}
+              {error && <p className="auth-error">{error}</p>}
+              {info && <p className="auth-info">{info}</p>}
 
-            {resetComplete ? (
-              <button
-                type="button"
-                className="btn btn-primary btn-block"
-                onClick={() => {
-                  setResetComplete(false);
-                  setShowResetPrompt(false);
-                  setError("");
-                  setInfo("");
-                  setForm((current) => ({ ...current, password: "" }));
-                }}
-              >
-                Back to Login
-              </button>
-            ) : !recoveryActive && (
-              <div className="auth-button-stack">
-                <button type="submit" disabled={loading || lockoutRemaining > 0} className="btn btn-primary btn-block">
-                  {loading ? "Please wait..." : lockoutRemaining > 0 ? `Try again in ${formatLockoutTime(lockoutRemaining)}` : showResetPrompt ? "Send Reset Link" : "Log In"}
+              {resetComplete ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-block auth-submit"
+                  onClick={() => {
+                    setResetComplete(false);
+                    setShowResetPrompt(false);
+                    setError("");
+                    setInfo("");
+                    setForm((current) => ({ ...current, password: "" }));
+                  }}
+                >
+                  Back to Login
                 </button>
-                <div className="auth-links">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowResetPrompt((value) => !value);
-                      setError("");
-                      setInfo("");
-                    }}
-                    className="auth-switch"
-                  >
-                    {showResetPrompt ? "Back to sign in" : "Forgot password?"}
+              ) : !recoveryActive && (
+                <div className="auth-button-stack">
+                  <button type="submit" disabled={loading || lockoutRemaining > 0} className="btn btn-primary btn-block auth-submit">
+                    {loading ? "Please wait..." : lockoutRemaining > 0 ? `Try again in ${formatLockoutTime(lockoutRemaining)}` : showResetPrompt ? "Send Reset Link" : "Log In"}
                   </button>
+                  <div className="auth-links">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowResetPrompt((value) => !value);
+                        setError("");
+                        setInfo("");
+                      }}
+                      className="auth-switch"
+                    >
+                      {showResetPrompt ? "Back to sign in" : "Forgot password?"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {recoveryActive && (
-              <>
-                <button type="submit" disabled={loading} className="btn btn-primary btn-block">
+              {recoveryActive && (
+                <button type="submit" disabled={loading} className="btn btn-primary btn-block auth-submit">
                   {loading ? "Please wait..." : "Reset Password"}
                 </button>
-              </>
-            )}
-          </form>
-        </div>
+              )}
+            </form>
+          </div>
+        </main>
       </div>
     </div>
   );
