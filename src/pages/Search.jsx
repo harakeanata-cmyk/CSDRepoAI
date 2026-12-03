@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Search as SearchIcon, FileSearch, FolderOpen } from "lucide-react";
 import Layout from "../components/Layout";
-import { PageHeader, EmptyState } from "../components/ui";
+import { EmptyState } from "../components/ui";
 import { searchResearch } from "../services/search";
 import { getResearchFileUrls, incrementViewCount } from "../services/research";
 import ResearchFileActions from "../components/ResearchFileActions";
@@ -69,23 +69,25 @@ export default function Search() {
 
   return (
     <Layout>
-      <PageHeader
-        eyebrow="AI-Assisted Retrieval"
-        title="Search the Repository"
-        description="Search by topic, author, title, abstract, keywords, or OCR-digitized text across the archive."
-      />
-
-      <form onSubmit={handleSearch} style={{ display: "flex", gap: 8, marginBottom: 24, maxWidth: 640 }}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. mobile app for barangay disaster response"
-          className="input"
-        />
-        <button type="submit" className="btn btn-brass">
-          <SearchIcon size={14} /> Search
-        </button>
-      </form>
+      <header className="page-header repository-search-header">
+        <div className="repository-search-copy">
+          <span className="page-eyebrow">AI-Assisted Retrieval</span>
+          <h1>Search the Repository</h1>
+          <p>Search by topic, author, title, abstract, keywords, or OCR-digitized text across the archive.</p>
+        </div>
+        <form onSubmit={handleSearch} className="repository-search-form" role="search">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="e.g. mobile app for barangay disaster response"
+            className="input"
+            aria-label="Search the repository"
+          />
+          <button type="submit" className="btn btn-brass">
+            <SearchIcon size={15} /> Search
+          </button>
+        </form>
+      </header>
 
       {error && <p className="auth-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
 

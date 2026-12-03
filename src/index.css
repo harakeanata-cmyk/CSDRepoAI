@@ -5395,3 +5395,55 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     flex-direction: column;
   }
 }
+
+/* ---------- repository search header ---------- */
+
+.repository-search-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 580px);
+  align-items: center;
+  gap: 28px;
+}
+
+.repository-search-copy {
+  min-width: 0;
+}
+
+.repository-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+}
+
+.repository-search-form .input,
+.repository-search-form .btn {
+  min-height: 42px;
+}
+
+.repository-search-form .btn {
+  gap: 7px;
+}
+
+@media (max-width: 900px) {
+  .repository-search-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .repository-search-form {
+    max-width: 640px;
+  }
+}
+
+@media (max-width: 480px) {
+  .repository-search-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .repository-search-form .btn {
+    width: 100%;
+  }
+}
