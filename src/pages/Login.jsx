@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, Moon, Sun, X } from "lucide-react";
+import { Eye, EyeOff, Moon, ShieldAlert, Sun, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { validatePassword } from "../lib/authValidation";
 import { applyAppearance } from "../lib/appearance";
@@ -278,9 +278,12 @@ export default function Login() {
             aria-describedby="deactivated-message"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id="deactivated-title">Account deactivated</h2>
+            <div className="auth-modal-icon" aria-hidden="true">
+              <ShieldAlert size={24} />
+            </div>
+            <h2 id="deactivated-title">Account Deactivated</h2>
             <p id="deactivated-message">
-              Your account has been deactivated by an administrator, so you have been signed out. Please contact an administrator to reactivate it.
+              An administrator has deactivated your account, so you have been signed out. Please contact an administrator to reactivate it.
             </p>
             <button type="button" className="btn btn-primary btn-block" onClick={() => setDeactivatedNotice(false)} autoFocus>
               OK
