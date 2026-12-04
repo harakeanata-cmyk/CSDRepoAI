@@ -32,6 +32,27 @@ export default function Login() {
   const [authNotice, setAuthNotice] = useState("");
 
   useEffect(() => {
+    // Supabase sends OAuth failures back as ?error=...&error_code=...
+    // (or in the hash for the implicit flow). Surface them instead of
+    // silently showing the login form, and strip them from the URL.
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const errorCode = searchParams.get("error_code") || hashParams.get("error_code");
+    const errorDescription = searchParams.get("error_description") || hashParams.get("error_description");
+    if (!errorCode && !errorDescription && !searchParams.get("error")) return;
+
+    setAuthNotice(errorCode === "bad_oauth_state"
+      ? "Google sign-in session expired or could not be verified. Please click \"Continue with Google\" again and finish signing in within a few minutes."
+      : errorDescription || "Sign-in failed. Please try again.");
+
+    const nextParams = new URLSearchParams(searchParams);
+    ["error", "error_code", "error_description"].forEach((key) => nextParams.delete(key));
+    if (hashParams.get("error") || hashParams.get("error_code")) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
     if (searchParams.get("auth_error") !== "google-unregistered") return;
 
     setAuthNotice("This Google account is not registered in CSDRepoAI. Please use an account already registered or contact an administrator.");
