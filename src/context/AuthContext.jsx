@@ -226,6 +226,18 @@ export function AuthProvider({ children }) {
     return { error, friendlyError: formatAuthError(error) };
   }
 
+  async function signInWithGoogle() {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/redirect`,
+      },
+    });
+
+    if (error) console.warn("Supabase Google sign-in error:", error);
+    return { error, friendlyError: formatAuthError(error) };
+  }
+
   async function updatePassword(password) {
     const { error } = await supabase.auth.updateUser({ password });
     return { error, friendlyError: formatAuthError(error) };
@@ -415,6 +427,7 @@ export function AuthProvider({ children }) {
     verifySession,
     recoverySession,
     signIn,
+    signInWithGoogle,
     sendLoginCode,
     verifyLoginCode,
     signUp,

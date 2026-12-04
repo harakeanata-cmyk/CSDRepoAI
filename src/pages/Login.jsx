@@ -7,7 +7,7 @@ import { applyAppearance } from "../lib/appearance";
 import { Field } from "../components/ui";
 
 export default function Login() {
-  const { signIn, handleRecoveryLink, updatePassword, resetPassword, signOut, recoverySession } = useAuth();
+  const { signIn, signInWithGoogle, handleRecoveryLink, updatePassword, resetPassword, signOut, recoverySession } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     email: "",
@@ -200,6 +200,21 @@ export default function Login() {
     setLockoutStage(0);
     setLoginLockedUntil(0);
     navigate("/redirect");
+  }
+
+  async function handleGoogleSignIn() {
+    setError("");
+    setInfo("");
+
+    if (!isOnline) {
+      setError("No internet connection. Please connect to the internet and try again.");
+      return;
+    }
+
+    setLoading(true);
+    const result = await signInWithGoogle();
+    setLoading(false);
+    if (result.error) setError(result.friendlyError || result.error.message);
   }
 
   function formatLockoutTime(milliseconds) {
@@ -400,6 +415,20 @@ export default function Login() {
                       {showResetPrompt ? "Back to sign in" : "Forgot password?"}
                     </button>
                   </div>
+                  {!showResetPrompt && (
+                    <>
+                      <div className="auth-divider"><span>or</span></div>
+                      <button
+                        type="button"
+                        className="google-signin-button"
+                        onClick={handleGoogleSignIn}
+                        disabled={loading}
+                      >
+                        <span className="google-signin-mark" aria-hidden="true">G</span>
+                        {loading ? "Connecting to Google..." : "Continue with Google"}
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
 
