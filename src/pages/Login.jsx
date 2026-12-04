@@ -7,7 +7,7 @@ import { applyAppearance } from "../lib/appearance";
 import { Field } from "../components/ui";
 
 export default function Login() {
-  const { signIn, signInWithGoogle, handleRecoveryLink, updatePassword, resetPassword, signOut, recoverySession } = useAuth();
+  const { signIn, signInWithGoogle, handleRecoveryLink, updatePassword, resetPassword, signOut, recoverySession, session, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState({
@@ -59,6 +59,10 @@ export default function Login() {
         setRecoveryActive(false);
         setError(result.friendlyError || "The password reset link is invalid or has expired.");
       }
+
+      if (!result?.handled && !authLoading && session?.user && !recoverySession) {
+        navigate("/redirect", { replace: true });
+      }
     }
 
     processRecoveryLink();
@@ -72,7 +76,7 @@ export default function Login() {
     return () => {
       mounted = false;
     };
-  }, [handleRecoveryLink, navigate, recoverySession]);
+  }, [authLoading, handleRecoveryLink, navigate, recoverySession, session]);
 
   useEffect(() => {
     function handleOnline() {

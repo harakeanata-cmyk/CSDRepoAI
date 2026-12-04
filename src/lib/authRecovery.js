@@ -19,5 +19,6 @@ export function parseRecoveryParams(hash = typeof window !== "undefined" ? windo
 export function parseRecoveryCode(search = typeof window !== "undefined" ? window.location.search || "" : "") {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const code = params.get("code");
-  return { code, isRecovery: Boolean(code) };
+  const isOAuthCallback = params.get("oauth_callback") === "google";
+  return { code: isOAuthCallback ? null : code, isRecovery: Boolean(code) && !isOAuthCallback };
 }

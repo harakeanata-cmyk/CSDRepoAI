@@ -8,7 +8,7 @@ export default function RoleRedirect() {
   const navigate = useNavigate();
   const rejectionStarted = useRef(false);
   const [rejectingUnregisteredAccount, setRejectingUnregisteredAccount] = useState(false);
-  const isUnregisteredAccount = hasRegisteredProfile === false || isUnregisteredGoogleIdentity(session?.user);
+  const isUnregisteredAccount = hasRegisteredProfile === false || isUnregisteredGoogleIdentity(session?.user, hasRegisteredProfile);
 
   useEffect(() => {
     if (loading || !session?.user || !isUnregisteredAccount || rejectionStarted.current) return;

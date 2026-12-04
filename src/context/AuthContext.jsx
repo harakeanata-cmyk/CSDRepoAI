@@ -236,10 +236,12 @@ export function AuthProvider({ children }) {
   }
 
   async function signInWithGoogle() {
+    const redirectTo = new URL(getPasswordResetRedirectTo(window.location.origin));
+    redirectTo.searchParams.set("oauth_callback", "google");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/redirect`,
+        redirectTo: redirectTo.toString(),
       },
     });
 

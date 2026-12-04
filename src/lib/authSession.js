@@ -2,12 +2,15 @@ import { buildProfileState } from './authProfile.js';
 
 export const SESSION_REFRESH_BUFFER_MS = 60_000;
 
-export function isUnregisteredGoogleIdentity(user) {
+export function isUnregisteredGoogleIdentity(user, hasRegisteredProfile) {
   const appMetadata = user?.app_metadata ?? {};
-  if (appMetadata.provider !== 'google') return false;
+  const providers = Array.isArray(appMetadata.providers) ? appMetadata.providers : [];
+  const identities = Array.isArray(user?.identities) ? user.identities : [];
+  const hasGoogleIdentity = appMetadata.provider === 'google'
+    || providers.includes('google')
+    || identities.some((identity) => identity?.provider === 'google');
 
-  const providers = appMetadata.providers;
-  return !Array.isArray(providers) || !providers.includes('email');
+  return hasGoogleIdentity && hasRegisteredProfile !== true;
 }
 
 export function applyAuthenticatedSession({ session, user, setSession, setProfile }) {

@@ -79,9 +79,14 @@ test('recognizes transient network and server errors without classifying auth er
   assert.equal(isTransientAuthError({ status: 401, message: 'Invalid token' }), false);
 });
 
-test('rejects Google-only identities but allows Google linked to an existing email account', () => {
-  assert.equal(isUnregisteredGoogleIdentity({ app_metadata: { provider: 'google', providers: ['google'] } }), true);
-  assert.equal(isUnregisteredGoogleIdentity({ app_metadata: { provider: 'google', providers: ['email', 'google'] } }), false);
-  assert.equal(isUnregisteredGoogleIdentity({ app_metadata: { provider: 'google', providers: ['google', 'github'] } }), true);
-  assert.equal(isUnregisteredGoogleIdentity({ app_metadata: { provider: 'email', providers: ['email'] } }), false);
+test('allows Google identities only when their authenticated user has a registered profile', () => {
+  const googleOnlyUser = { app_metadata: { provider: 'google', providers: ['google'] } };
+  const linkedGoogleUser = { app_metadata: { provider: 'email', providers: ['email', 'google'] } };
+  const emailUser = { app_metadata: { provider: 'email', providers: ['email'] } };
+
+  assert.equal(isUnregisteredGoogleIdentity(googleOnlyUser, false), true);
+  assert.equal(isUnregisteredGoogleIdentity(googleOnlyUser, null), true);
+  assert.equal(isUnregisteredGoogleIdentity(googleOnlyUser, true), false);
+  assert.equal(isUnregisteredGoogleIdentity(linkedGoogleUser, true), false);
+  assert.equal(isUnregisteredGoogleIdentity(emailUser, false), false);
 });

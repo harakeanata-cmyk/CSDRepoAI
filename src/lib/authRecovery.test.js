@@ -23,3 +23,7 @@ test('ignores non-recovery URL fragments', () => {
 test('detects code-based recovery links', () => {
   assert.deepEqual(parseRecoveryCode('?code=recovery-code'), { code: 'recovery-code', isRecovery: true });
 });
+
+test('does not treat a Google OAuth callback code as a recovery code', () => {
+  assert.deepEqual(parseRecoveryCode('?code=oauth-code&oauth_callback=google'), { code: null, isRecovery: false });
+});
