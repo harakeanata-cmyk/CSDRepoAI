@@ -370,7 +370,7 @@ export default function Login() {
                   ? "Use the password reset link to choose a new password for your account."
                   : showResetPrompt
                     ? "Enter your email and we will send you a password reset link."
-                    : "Sign in with your institutional credentials to continue."}
+                    : "Sign in to your account to continue"}
               </p>
 
               {recoveryActive && (
