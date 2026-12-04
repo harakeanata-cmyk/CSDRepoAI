@@ -254,31 +254,6 @@
   --brass-50: #f5f5f5;
   --line: #e4e4e4;
   --line-strong: #c8c8c8;
-  --analytics-total: #171717;
-  --analytics-published: #3b3b3b;
-  --analytics-program: #5f5f5f;
-  --analytics-keyword: #858585;
-  --analytics-pie-1: #111111;
-  --analytics-pie-2: #303030;
-  --analytics-pie-3: #4f4f4f;
-  --analytics-pie-4: #6e6e6e;
-  --analytics-pie-5: #8d8d8d;
-  --analytics-pie-6: #acacac;
-  --analytics-pie-7: #cbcbcb;
-}
-
-[data-theme="dark"][data-appearance="monochrome"] {
-  --analytics-total: #f5f5f5;
-  --analytics-published: #dddddd;
-  --analytics-program: #c4c4c4;
-  --analytics-keyword: #ababab;
-  --analytics-pie-1: #f5f5f5;
-  --analytics-pie-2: #dddddd;
-  --analytics-pie-3: #c4c4c4;
-  --analytics-pie-4: #ababab;
-  --analytics-pie-5: #929292;
-  --analytics-pie-6: #797979;
-  --analytics-pie-7: #606060;
 }
 
 * {
