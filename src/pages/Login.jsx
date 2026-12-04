@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Moon, Sun } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Eye, EyeOff, Moon, Sun, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { validatePassword } from "../lib/authValidation";
 import { applyAppearance } from "../lib/appearance";
@@ -9,6 +9,7 @@ import { Field } from "../components/ui";
 export default function Login() {
   const { signIn, signInWithGoogle, handleRecoveryLink, updatePassword, resetPassword, signOut, recoverySession } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -28,6 +29,16 @@ export default function Login() {
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
   const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const [themeMode, setThemeMode] = useState("light");
+  const [authNotice, setAuthNotice] = useState("");
+
+  useEffect(() => {
+    if (searchParams.get("auth_error") !== "google-unregistered") return;
+
+    setAuthNotice("This Google account is not registered in CSDRepoAI. Please use an account already registered or contact an administrator.");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("auth_error");
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     applyAppearance("default", undefined, themeMode, false);
@@ -205,6 +216,7 @@ export default function Login() {
   async function handleGoogleSignIn() {
     setError("");
     setInfo("");
+    setAuthNotice("");
 
     if (!isOnline) {
       setError("No internet connection. Please connect to the internet and try again.");
@@ -225,6 +237,14 @@ export default function Login() {
 
   return (
     <div className="auth-shell">
+      {authNotice && (
+        <div className="auth-toast" role="alert">
+          <span>{authNotice}</span>
+          <button type="button" onClick={() => setAuthNotice("")} aria-label="Dismiss notification">
+            <X size={17} />
+          </button>
+        </div>
+      )}
       <header className="auth-topbar">
         <div className="auth-topbar-brand">
           <img src="/logo.png" alt="" className="auth-topbar-logo" />

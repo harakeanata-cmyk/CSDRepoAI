@@ -38,6 +38,7 @@ function formatAuthError(error) {
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [hasRegisteredProfile, setHasRegisteredProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [recoverySession, setRecoverySession] = useState(false);
   const verifiedSession = useRef({ accessToken: null, expiresAt: 0 });
@@ -55,11 +56,13 @@ export function AuthProvider({ children }) {
       .single();
     if (error) {
       console.error("Failed to load profile:", error.message);
+      setHasRegisteredProfile(error.code === "PGRST116" ? false : null);
       const fallbackProfile = buildProfileState(user);
       setProfile(fallbackProfile);
       return { profile: fallbackProfile, error };
     } else {
       const nextProfile = buildProfileState(user, data);
+      setHasRegisteredProfile(true);
       setProfile(nextProfile);
       return { profile: nextProfile, error: null };
     }
@@ -70,6 +73,7 @@ export function AuthProvider({ children }) {
     sessionRef.current = null;
     setSession(null);
     setProfile(null);
+    setHasRegisteredProfile(null);
     await supabase.auth.signOut({ scope: "local" }).catch(() => {});
   }
 
@@ -91,6 +95,7 @@ export function AuthProvider({ children }) {
         await supabase.auth.signOut({ scope: "local" }).catch(() => {});
         setSession(null);
         setProfile(null);
+        setHasRegisteredProfile(null);
         return false;
       }
       if (!currentSession?.user?.id || !currentSession.access_token) {
@@ -98,6 +103,7 @@ export function AuthProvider({ children }) {
         await supabase.auth.signOut({ scope: "local" }).catch(() => {});
         setSession(null);
         setProfile(null);
+        setHasRegisteredProfile(null);
         return false;
       }
 
@@ -129,6 +135,7 @@ export function AuthProvider({ children }) {
         await supabase.auth.signOut({ scope: "local" }).catch(() => {});
         setSession(null);
         setProfile(null);
+        setHasRegisteredProfile(null);
         return false;
       }
 
@@ -156,6 +163,7 @@ export function AuthProvider({ children }) {
       await supabase.auth.signOut({ scope: "local" }).catch(() => {});
       setSession(null);
       setProfile(null);
+      setHasRegisteredProfile(null);
       return false;
     }
   }, []);
@@ -181,6 +189,7 @@ export function AuthProvider({ children }) {
         loadProfile(session.user.id, session.user);
       } else {
         setProfile(null);
+        setHasRegisteredProfile(null);
       }
     });
 
@@ -422,6 +431,7 @@ export function AuthProvider({ children }) {
     session,
     user: session?.user ?? null,
     profile,
+    hasRegisteredProfile,
     role: profile?.role ?? null,
     loading,
     verifySession,

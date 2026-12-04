@@ -3669,6 +3669,40 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   border-bottom: 1px solid rgba(238, 244, 240, 0.58);
 }
 
+.auth-toast {
+  position: fixed;
+  z-index: 20;
+  top: 92px;
+  left: 50%;
+  display: flex;
+  width: min(calc(100vw - 32px), 440px);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--danger-200);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--danger-700);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.auth-toast button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  margin: -4px -4px 0 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 .auth-topbar-brand {
   display: flex;
   align-items: center;

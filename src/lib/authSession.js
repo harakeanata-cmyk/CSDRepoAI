@@ -2,6 +2,14 @@ import { buildProfileState } from './authProfile.js';
 
 export const SESSION_REFRESH_BUFFER_MS = 60_000;
 
+export function isUnregisteredGoogleIdentity(user) {
+  const appMetadata = user?.app_metadata ?? {};
+  if (appMetadata.provider !== 'google') return false;
+
+  const providers = appMetadata.providers;
+  return !Array.isArray(providers) || !providers.includes('email');
+}
+
 export function applyAuthenticatedSession({ session, user, setSession, setProfile }) {
   const nextSession = session ?? null;
   const nextProfile = buildProfileState(user, {
