@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { validatePassword } from "../lib/authValidation";
 import { applyAppearance } from "../lib/appearance";
@@ -27,10 +27,11 @@ export default function Login() {
   const [loginLockedUntil, setLoginLockedUntil] = useState(0);
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
   const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
+  const [themeMode, setThemeMode] = useState("light");
 
   useEffect(() => {
-    applyAppearance("default", undefined, "light", false);
-  }, []);
+    applyAppearance("default", undefined, themeMode, false);
+  }, [themeMode]);
 
   useEffect(() => {
     let mounted = true;
@@ -101,6 +102,10 @@ export default function Login() {
 
   function update(field) {
     return (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  }
+
+  function selectTheme(mode) {
+    setThemeMode(mode);
   }
 
   async function handleSubmit(e) {
@@ -205,11 +210,40 @@ export default function Login() {
 
   return (
     <div className="auth-shell">
+      <header className="auth-topbar">
+        <div className="auth-topbar-brand">
+          <img src="/logo.png" alt="" className="auth-topbar-logo" />
+          <span>Notre Dame of Marbel<br />University</span>
+        </div>
+        <span className="auth-topbar-divider" aria-hidden="true" />
+        <div className="auth-theme-switch" role="group" aria-label="Color theme">
+          <button
+            type="button"
+            className="auth-theme-option"
+            data-active={themeMode === "light"}
+            aria-pressed={themeMode === "light"}
+            onClick={() => selectTheme("light")}
+          >
+            <Sun size={15} aria-hidden="true" />
+            <span>Light</span>
+          </button>
+          <button
+            type="button"
+            className="auth-theme-option"
+            data-active={themeMode === "dark"}
+            aria-pressed={themeMode === "dark"}
+            onClick={() => selectTheme("dark")}
+          >
+            <Moon size={15} aria-hidden="true" />
+            <span>Dark</span>
+          </button>
+        </div>
+      </header>
       <div className="auth-card">
         <aside className="auth-header" aria-label="CSDRepoAI introduction">
           <div className="auth-brand-lockup">
             <div className="auth-logo-badge">
-              <img src="/logo.png" alt="CSDRepoAI logo" className="auth-logo-image" />
+              <img src="/csd-ndmu-logo.png" alt="Notre Dame of Marbel University Computer Studies Department logo" className="auth-logo-image" />
             </div>
             <div className="auth-brand-copy">
               <h1 className="auth-logo-wordmark">CSDRepoAI</h1>

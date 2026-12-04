@@ -281,7 +281,7 @@ export default function Layout({ children }) {
       <aside className={`sidebar${menuOpen ? " open" : ""}`}>
         <div className="sidebar-brand" style={{ justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <img src="/logo.png" alt="CSDRepoAI logo" className="sidebar-logo" width="34" height="34" />
+            <img src="/csd-ndmu-logo.png" alt="Notre Dame of Marbel University Computer Studies Department logo" className="sidebar-logo" width="34" height="34" />
             <div>
               <div className="sidebar-title">CSDRepoAI</div>
               <div className="sidebar-subtitle">{ROLE_LABEL[role]}</div>
@@ -445,7 +445,7 @@ export default function Layout({ children }) {
       <main className="app-main">
         <header className="portal-topbar">
           <div className="portal-topbar-brand">
-            <img src="/logo.png" alt="" width="28" height="28" />
+            <img src="/csd-ndmu-logo.png" alt="" width="28" height="28" />
             <span>CSDRepoAI</span>
           </div>
           <div className="portal-topbar-actions">

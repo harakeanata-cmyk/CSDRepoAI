@@ -100,7 +100,7 @@ function PortalNavigationLoader() {
     <div className="portal-navigation-loader" role="status" aria-live="polite" aria-label="Loading page">
       <div className="portal-navigation-loader-card">
         <div className="portal-navigation-loader-mark">
-          <img src="/logo.png" alt="" />
+          <img src="/csd-ndmu-logo.png" alt="" />
           <span className="portal-navigation-spinner" />
         </div>
         <div className="portal-navigation-loader-copy">
@@ -165,7 +165,7 @@ function PortalWelcome() {
           <span className="portal-welcome-orbit portal-welcome-orbit-two" />
           <span className="portal-welcome-star portal-welcome-star-one" />
           <span className="portal-welcome-star portal-welcome-star-two" />
-          <span className="portal-welcome-emblem"><img src="/logo.png" alt="" /></span>
+          <span className="portal-welcome-emblem"><img src="/csd-ndmu-logo.png" alt="" /></span>
         </div>
         <span className="portal-welcome-kicker">{PORTAL_NAMES[welcomeRole]} <span>·</span> CSDRepoAI</span>
         <h1 className="portal-welcome-heading">

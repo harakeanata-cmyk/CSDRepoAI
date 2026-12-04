@@ -2685,6 +2685,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 .portal-navigation-loader-mark img {
   width: 23px;
   height: 23px;
+  border-radius: 50%;
+  background: #fff;
   object-fit: contain;
   animation: portal-loader-pulse 0.9s ease-in-out infinite;
 }
@@ -2892,6 +2894,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 .portal-welcome-emblem img {
   width: 34px;
   height: 34px;
+  border-radius: 50%;
+  background: #fff;
   object-fit: contain;
 }
 
@@ -3347,7 +3351,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 .sidebar-logo {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 50%;
+  background: #fff;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -3651,6 +3656,81 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   background-attachment: fixed;
 }
 
+.auth-topbar {
+  position: relative;
+  z-index: 2;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px clamp(22px, 3vw, 40px);
+  color: #eef4f0;
+  background: #04110d;
+  border-bottom: 1px solid rgba(238, 244, 240, 0.58);
+}
+
+.auth-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.auth-topbar-logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.auth-topbar-divider {
+  width: 1px;
+  height: 32px;
+  background: rgba(238, 244, 240, 0.2);
+}
+
+.auth-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid rgba(238, 244, 240, 0.14);
+  border-radius: 999px;
+  background: #0b211a;
+}
+
+.auth-theme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  color: #c3d0c9;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.auth-theme-option[data-active="true"] {
+  color: #f4f8f6;
+  background: #183a2d;
+  box-shadow: inset 0 0 0 1px rgba(238, 244, 240, 0.08);
+}
+
+.auth-theme-option:focus-visible {
+  outline: 2px solid #b9d8c8;
+  outline-offset: 2px;
+}
+
 [data-theme="light"][data-appearance="monochrome"] .auth-shell {
   background-color: var(--paper);
   background-image: none;
@@ -3658,7 +3738,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 
 .auth-card {
   width: 100%;
-  min-height: 100vh;
+  min-height: calc(100vh - 76px);
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   background: transparent;
@@ -3669,7 +3749,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 100vh;
+  min-height: calc(100vh - 76px);
   background: linear-gradient(145deg, rgba(20, 33, 61, 0.3), rgba(13, 29, 52, 0.4));
   padding: clamp(38px, 9.5vw, 140px);
   color: #fff;
@@ -3742,6 +3822,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 .auth-logo-image {
   width: 66px;
   height: 66px;
+  border-radius: 50%;
+  background: #fff;
   object-fit: contain;
 }
 
@@ -3833,7 +3915,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  min-height: 100vh;
+  min-height: calc(100vh - 76px);
   padding:
     clamp(72px, 13vh, 112px)
     clamp(24px, 4vw, 64px)
@@ -3989,6 +4071,12 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     padding: 0;
   }
 
+  .auth-topbar {
+    gap: 14px;
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+
   .auth-card {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4027,6 +4115,30 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 }
 
 @media (max-width: 420px) {
+  .auth-topbar {
+    gap: 10px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .auth-topbar-brand {
+    gap: 8px;
+    font-size: 10px;
+  }
+
+  .auth-topbar-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .auth-theme-option {
+    gap: 4px;
+    min-height: 32px;
+    padding-right: 8px;
+    padding-left: 8px;
+    font-size: 12px;
+  }
+
   .auth-header {
     min-height: 315px;
     padding: 24px 22px;
@@ -4111,7 +4223,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 
   .portal-topbar-brand img {
     flex: 0 0 auto;
-    border-radius: 6px;
+    border-radius: 50%;
+    background: #fff;
     object-fit: contain;
   }
 
