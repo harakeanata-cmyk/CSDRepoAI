@@ -30,6 +30,7 @@ export default function Login() {
   const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const [themeMode, setThemeMode] = useState("light");
   const [authNotice, setAuthNotice] = useState("");
+  const [deactivatedNotice, setDeactivatedNotice] = useState(false);
 
   useEffect(() => {
     // Supabase sends OAuth failures back as ?error=...&error_code=...
@@ -53,9 +54,14 @@ export default function Login() {
   }, [searchParams, setSearchParams]);
 
   useEffect(() => {
-    if (searchParams.get("auth_error") !== "google-unregistered") return;
+    const authError = searchParams.get("auth_error");
+    if (!authError) return;
 
-    setAuthNotice("This Google account is not registered in CSDRepoAI. Please use an account already registered or contact an administrator.");
+    if (authError === "google-unregistered") {
+      setAuthNotice("This Google account is not registered in CSDRepoAI. Please use an account already registered or contact an administrator.");
+    } else if (authError === "account-deactivated") {
+      setDeactivatedNotice(true);
+    }
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("auth_error");
     setSearchParams(nextParams, { replace: true });
@@ -262,6 +268,26 @@ export default function Login() {
 
   return (
     <div className="auth-shell">
+      {deactivatedNotice && (
+        <div className="auth-modal-backdrop" onClick={() => setDeactivatedNotice(false)}>
+          <div
+            className="auth-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="deactivated-title"
+            aria-describedby="deactivated-message"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="deactivated-title">Account deactivated</h2>
+            <p id="deactivated-message">
+              This Google account has been deactivated. Please contact an administrator to reactivate it.
+            </p>
+            <button type="button" className="btn btn-primary btn-block" onClick={() => setDeactivatedNotice(false)} autoFocus>
+              OK
+            </button>
+          </div>
+        </div>
+      )}
       {authNotice && (
         <div className="auth-toast" role="alert">
           <span>{authNotice}</span>

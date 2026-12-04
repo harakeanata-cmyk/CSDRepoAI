@@ -3703,6 +3703,39 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   cursor: pointer;
 }
 
+.auth-modal-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.auth-modal {
+  width: min(100%, 400px);
+  padding: 24px;
+  border: 1px solid var(--danger-200);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.auth-modal h2 {
+  margin: 0 0 8px;
+  color: var(--danger-700);
+  font-size: 18px;
+}
+
+.auth-modal p {
+  margin: 0 0 20px;
+  color: var(--ink-700, inherit);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .auth-topbar-brand {
   display: flex;
   align-items: center;

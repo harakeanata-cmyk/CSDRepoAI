@@ -1,4 +1,4 @@
-const productionOrigin = "https://csd-repo-ai.vercel.app";
+const productionOrigin = "https://csd-repo-ai-three.vercel.app";
 
 export function getPasswordResetRedirectTo(origin = productionOrigin) {
   try {

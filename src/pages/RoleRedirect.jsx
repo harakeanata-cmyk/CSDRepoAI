@@ -9,23 +9,25 @@ export default function RoleRedirect() {
   const rejectionStarted = useRef(false);
   const [rejectingUnregisteredAccount, setRejectingUnregisteredAccount] = useState(false);
   const isUnregisteredAccount = hasRegisteredProfile === false || isUnregisteredGoogleIdentity(session?.user, hasRegisteredProfile);
+  const isDeactivatedAccount = hasRegisteredProfile === true && profile?.is_active === false;
+  const rejectionReason = isUnregisteredAccount ? "google-unregistered" : isDeactivatedAccount ? "account-deactivated" : null;
 
   useEffect(() => {
-    if (loading || !session?.user || !isUnregisteredAccount || rejectionStarted.current) return;
+    if (loading || !session?.user || !rejectionReason || rejectionStarted.current) return;
 
     rejectionStarted.current = true;
     setRejectingUnregisteredAccount(true);
     async function rejectUnregisteredAccount() {
       await signOut();
-      navigate("/login?auth_error=google-unregistered", { replace: true });
+      navigate(`/login?auth_error=${rejectionReason}`, { replace: true });
     }
 
     rejectUnregisteredAccount();
-  }, [isUnregisteredAccount, loading, navigate, session, signOut]);
+  }, [rejectionReason, loading, navigate, session, signOut]);
 
   if (loading) return <div style={{ padding: 40 }}>Loading...</div>;
 
-  if (rejectingUnregisteredAccount || (session?.user && isUnregisteredAccount)) {
+  if (rejectingUnregisteredAccount || (session?.user && rejectionReason)) {
     return <div style={{ padding: 40 }}>Checking account...</div>;
   }
 
