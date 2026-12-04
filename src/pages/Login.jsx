@@ -280,7 +280,7 @@ export default function Login() {
           >
             <h2 id="deactivated-title">Account deactivated</h2>
             <p id="deactivated-message">
-              This Google account has been deactivated. Please contact an administrator to reactivate it.
+              Your account has been deactivated by an administrator, so you have been signed out. Please contact an administrator to reactivate it.
             </p>
             <button type="button" className="btn btn-primary btn-block" onClick={() => setDeactivatedNotice(false)} autoFocus>
               OK

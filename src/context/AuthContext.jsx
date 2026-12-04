@@ -43,6 +43,10 @@ export function AuthProvider({ children }) {
   const [recoverySession, setRecoverySession] = useState(false);
   const verifiedSession = useRef({ accessToken: null, expiresAt: 0 });
   const sessionRef = useRef(null);
+  // Why the last verifySession() call ended the session (e.g. the admin
+  // deactivated the account), so guarded pages can explain it on /login.
+  const sessionEndReason = useRef(null);
+  const getSessionEndReason = useCallback(() => sessionEndReason.current, []);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -79,6 +83,7 @@ export function AuthProvider({ children }) {
 
   const verifySession = useCallback(async ({ force = false } = {}) => {
     let currentSession = null;
+    sessionEndReason.current = null;
     const preserveSession = () => {
       const sessionToKeep = currentSession?.user?.id ? currentSession : sessionRef.current;
       if (!sessionToKeep?.user?.id) return false;
@@ -148,6 +153,7 @@ export function AuthProvider({ children }) {
         .maybeSingle();
       if (profileError && isTransientAuthError(profileError)) return preserveSession();
       if (profileError || !accountProfile || accountProfile.is_active === false) {
+        if (accountProfile?.is_active === false) sessionEndReason.current = "account-deactivated";
         await clearInactiveSession();
         return false;
       }
@@ -437,6 +443,7 @@ export function AuthProvider({ children }) {
     role: profile?.role ?? null,
     loading,
     verifySession,
+    getSessionEndReason,
     recoverySession,
     signIn,
     signInWithGoogle,

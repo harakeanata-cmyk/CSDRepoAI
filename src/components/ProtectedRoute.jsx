@@ -8,11 +8,14 @@ import { useAuth } from "../context/AuthContext";
  * (if not logged in) or to their own dashboard (if wrong role).
  */
 export default function ProtectedRoute({ children, allowedRoles }) {
-  const { session, role, loading, verifySession } = useAuth();
+  const { session, role, loading, verifySession, getSessionEndReason } = useAuth();
   const location = useLocation();
   const [checking, setChecking] = useState(true);
   const [sessionVerified, setSessionVerified] = useState(false);
-  const [verifiedLocation, setVerifiedLocation] = useState(null);
+  // The location the last finished check applies to, whether it passed or
+  // failed. A failed check must still finish so we can redirect to /login.
+  const [checkedLocation, setCheckedLocation] = useState(null);
+  const [endReason, setEndReason] = useState(null);
   const checkId = useRef(0);
   const locationToken = `${location.key}:${location.pathname}`;
 
@@ -25,13 +28,14 @@ export default function ProtectedRoute({ children, allowedRoles }) {
       if (pendingCheck) return pendingCheck;
       const id = ++checkId.current;
       setChecking(true);
-      setVerifiedLocation(null);
+      setCheckedLocation(null);
       pendingCheck = verifySession({ force });
       try {
         const valid = await pendingCheck;
         if (active && id === checkId.current) {
           setSessionVerified(valid);
-          setVerifiedLocation(valid ? locationToken : null);
+          setEndReason(valid ? null : getSessionEndReason());
+          setCheckedLocation(locationToken);
         }
       } finally {
         if (active && id === checkId.current) setChecking(false);
@@ -63,9 +67,11 @@ export default function ProtectedRoute({ children, allowedRoles }) {
       window.removeEventListener("pageshow", checkOnPageShow);
       window.clearInterval(sessionCheckInterval);
     };
-  }, [loading, location.key, location.pathname, locationToken, verifySession]);
+  }, [getSessionEndReason, loading, location.key, location.pathname, locationToken, verifySession]);
 
-  if (loading || checking || verifiedLocation !== locationToken) return <div className="page-loading">Checking your session...</div>;
+  if (endReason === "account-deactivated") return <Navigate to="/login?auth_error=account-deactivated" replace />;
+
+  if (loading || checking || checkedLocation !== locationToken) return <div className="page-loading">Checking your session...</div>;
 
   if (!session || !sessionVerified) return <Navigate to="/login" replace />;
 
