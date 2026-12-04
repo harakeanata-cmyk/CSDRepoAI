@@ -4049,10 +4049,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 }
 
 .auth-form h2.auth-welcome-title {
-  font-family: "Press Start 2P", var(--font-mono);
-  font-size: clamp(16px, 2vw, 21px);
-  letter-spacing: 0;
-  line-height: 1.6;
+  font-family: Arial, sans-serif;
 }
 
 .auth-form-sub {
