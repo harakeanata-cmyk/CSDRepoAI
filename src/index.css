@@ -4050,6 +4050,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 
 .auth-form h2.auth-welcome-title {
   font-family: Arial, sans-serif;
+  font-weight: 800;
 }
 
 .auth-form-sub {
