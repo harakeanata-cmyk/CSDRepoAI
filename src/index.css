@@ -4108,17 +4108,17 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 .google-signin-button {
   display: flex;
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 10px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: var(--surface);
+  background: #f1efe8;
   color: var(--ink-900);
   font: inherit;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
@@ -4140,10 +4140,10 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 }
 
 .google-signin-mark {
-  color: #4285f4;
-  font-family: Arial, sans-serif;
-  font-size: 17px;
-  font-weight: 700;
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
 }
 
 .auth-submit {
