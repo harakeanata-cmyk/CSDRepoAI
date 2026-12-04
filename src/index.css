@@ -4048,6 +4048,13 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   font-family: var(--font-display);
 }
 
+.auth-form h2.auth-welcome-title {
+  font-family: "Press Start 2P", var(--font-mono);
+  font-size: clamp(16px, 2vw, 21px);
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
 .auth-form-sub {
   color: var(--ink-500);
   font-size: 13px;

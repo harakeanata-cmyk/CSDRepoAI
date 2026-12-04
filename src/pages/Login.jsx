@@ -360,7 +360,7 @@ export default function Login() {
             )}
             <p className="auth-form-eyebrow">CSDRepoAI account access</p>
             <form onSubmit={handleSubmit} className="auth-form">
-              <h2>
+              <h2 className={!resetComplete && !recoveryActive && !showResetPrompt ? "auth-welcome-title" : undefined}>
                 {resetComplete ? "Password reset complete" : recoveryActive ? "Set a new password" : showResetPrompt ? "Reset your password" : "Welcome back"}
               </h2>
               <p className="auth-form-sub">
