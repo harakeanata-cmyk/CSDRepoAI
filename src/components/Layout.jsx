@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -38,30 +38,31 @@ import { getAuditTrail } from "../services/research";
 
 const NAV_ITEMS = {
   student: [
-    { to: "/student", label: "Dashboard", end: true, icon: LayoutDashboard },
-    { to: "/student/submit", label: "Submit Research", icon: Upload },
-    { to: "/student/my-submissions", label: "My Submissions", icon: FileText },
-    { to: "/student/archive", label: "Research Archive", icon: ArchiveIcon },
-    { type: "sdg-group", key: "sdg", label: "Browse by SDG", icon: Target, basePath: "/student/archive" },
-    { to: "/student/search", label: "AI Search", icon: SearchIcon },
+    { to: "/student", label: "Dashboard", section: "Overview", end: true, icon: LayoutDashboard },
+    { to: "/student/submit", label: "Submit Research", section: "My research", icon: Upload },
+    { to: "/student/my-submissions", label: "My Submissions", section: "My research", icon: FileText },
+    { to: "/student/archive", label: "Research Archive", section: "Explore", icon: ArchiveIcon },
+    { type: "sdg-group", key: "sdg", label: "Browse by SDG", section: "Explore", icon: Target, basePath: "/student/archive" },
+    { to: "/student/search", label: "AI Search", section: "Explore", icon: SearchIcon },
   ],
   faculty: [
-    { to: "/faculty", label: "Dashboard", end: true, icon: LayoutDashboard },
-    { to: "/faculty/archive", label: "Research Archive", icon: ArchiveIcon },
-    { type: "sdg-group", key: "sdg", label: "Browse by SDG", icon: Target, basePath: "/faculty/archive" },
-    { to: "/faculty/search", label: "AI Search", icon: SearchIcon },
-    { to: "/faculty/review", label: "Review & Approval", icon: ClipboardCheck },
-    { to: "/faculty/analytics", label: "Research Analytics", icon: BarChart3 },
+    { to: "/faculty", label: "Dashboard", section: "Overview", end: true, icon: LayoutDashboard },
+    { to: "/faculty/my-submissions", label: "My Submissions", section: "My research", icon: FileText },
+    { to: "/faculty/archive", label: "Research Archive", section: "Explore", icon: ArchiveIcon },
+    { type: "sdg-group", key: "sdg", label: "Browse by SDG", section: "Explore", icon: Target, basePath: "/faculty/archive" },
+    { to: "/faculty/search", label: "AI Search", section: "Explore", icon: SearchIcon },
+    { to: "/faculty/review", label: "Review & Approval", section: "Faculty tools", icon: ClipboardCheck },
+    { to: "/faculty/analytics", label: "Research Analytics", section: "Faculty tools", icon: BarChart3 },
   ],
   admin: [
-    { to: "/admin", label: "Dashboard", end: true, icon: LayoutDashboard },
-    { to: "/admin/users", label: "User Management", icon: Users },
-    { to: "/admin/academic-years", label: "Academic Years", icon: ClipboardList },
-    { to: "/admin/ocr", label: "Document Digitization", icon: ScanLine },
-    { to: "/admin/review", label: "Review & Approval", icon: ClipboardCheck },
-    { to: "/admin/archive", label: "Research Archive", icon: ArchiveIcon },
-    { to: "/admin/search", label: "AI Search", icon: SearchIcon },
-    { to: "/admin/analytics", label: "Research Analytics", icon: BarChart3 },
+    { to: "/admin", label: "Dashboard", section: "Overview", end: true, icon: LayoutDashboard },
+    { to: "/admin/users", label: "User Management", section: "Administration", icon: Users },
+    { to: "/admin/academic-years", label: "Academic Years", section: "Administration", icon: ClipboardList },
+    { to: "/admin/ocr", label: "Document Digitization", section: "Repository", icon: ScanLine },
+    { to: "/admin/review", label: "Review & Approval", section: "Repository", icon: ClipboardCheck },
+    { to: "/admin/archive", label: "Research Archive", section: "Repository", icon: ArchiveIcon },
+    { to: "/admin/search", label: "AI Search", section: "Repository", icon: SearchIcon },
+    { to: "/admin/analytics", label: "Research Analytics", section: "Repository", icon: BarChart3 },
   ],
 };
 
@@ -281,14 +282,15 @@ export default function Layout({ children }) {
       <div className={`sidebar-backdrop${menuOpen ? " open" : ""}`} onClick={() => setMenuOpen(false)} />
 
       <aside className={`sidebar${menuOpen ? " open" : ""}`}>
-        <div className="sidebar-brand" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div className="sidebar-brand">
+          <div className="sidebar-brand-identity">
             <img src="/csd-ndmu-logo.png" alt="Notre Dame of Marbel University Computer Studies Department logo" className="sidebar-logo" width="34" height="34" />
             <div>
               <div className="sidebar-title">CSDRepoAI</div>
-              <div className="sidebar-subtitle">{ROLE_LABEL[role]}</div>
+              <div className="sidebar-subtitle">Research repository</div>
             </div>
           </div>
+          <span className="sidebar-role-badge">{ROLE_LABEL[role]}</span>
           <button
             className="mobile-menu-btn"
             onClick={() => setMenuOpen(false)}
@@ -299,14 +301,18 @@ export default function Layout({ children }) {
           </button>
         </div>
 
-        <nav className="sidebar-nav">
-          {items.map((item) => {
+        <nav className="sidebar-nav" aria-label={`${ROLE_LABEL[role]} navigation`}>
+          {items.map((item, index) => {
+            const showSection = item.section && item.section !== items[index - 1]?.section;
+            const sectionLabel = showSection ? <div className="sidebar-section-label">{item.section}</div> : null;
             if (item.type === "sdg-group") {
               const Icon = item.icon;
               const activeSdg = location.pathname.startsWith(item.basePath) && location.search.includes("sdg=");
               const isOpen = Boolean(openGroups[item.key] || activeSdg);
               return (
-                <div key={item.key} className="sidebar-group">
+                <Fragment key={item.key}>
+                  {sectionLabel}
+                  <div className="sidebar-group">
                   <button
                     type="button"
                     className={`sidebar-link sidebar-group-toggle${activeSdg ? " active" : ""}`}
@@ -350,24 +356,46 @@ export default function Layout({ children }) {
                       ))}
                     </div>
                   )}
-                </div>
+                  </div>
+                </Fragment>
               );
             }
 
             const Icon = item.icon;
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}
-              >
-                <Icon size={16} />
-                {item.label}
-              </NavLink>
+              <Fragment key={item.to}>
+                {sectionLabel}
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}
+                >
+                  <Icon size={16} />
+                  {item.label}
+                </NavLink>
+              </Fragment>
             );
           })}
         </nav>
+
+        <div className="desktop-sidebar-footer">
+          <NavLink to={`/${role}/profile`} className="desktop-sidebar-account">
+            <span className="portal-profile-avatar">{initials}</span>
+            <span className="desktop-sidebar-account-copy">
+              <strong>{profileName}</strong>
+              <small>{ROLE_LABEL[role]}</small>
+            </span>
+            <User size={15} aria-hidden="true" />
+          </NavLink>
+          <div className="desktop-sidebar-actions">
+            <NavLink to={`/${role}/settings`} onClick={() => setProfileMenuOpen(false)}>
+              <Palette size={14} /> Appearance
+            </NavLink>
+            <button type="button" onClick={() => setLogoutPending(true)}>
+              <LogOut size={14} /> Log out
+            </button>
+          </div>
+        </div>
 
         <div className="mobile-sidebar-footer">
           <div className="mobile-sidebar-account">
