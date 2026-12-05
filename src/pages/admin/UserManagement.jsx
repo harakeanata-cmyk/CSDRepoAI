@@ -4,6 +4,7 @@ import Layout from "../../components/Layout";
 import { PageHeader, EmptyState, Avatar, StatGrid, StatCard, Field, Button } from "../../components/ui";
 import { createUserAccount, getUsers, updateUserRole, setUserActive } from "../../services/users";
 import { validatePassword } from "../../lib/authValidation";
+import { generatePassword } from "../../lib/generatePassword";
 import { validatePersonNameFields } from "../../lib/nameValidation";
 import { PROGRAM_OPTIONS } from "../../lib/programs";
 import { useAuth } from "../../context/AuthContext";
@@ -33,6 +34,8 @@ export default function UserManagement() {
   });
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
+  const [createdPassword, setCreatedPassword] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
   const [creating, setCreating] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -118,7 +121,11 @@ export default function UserManagement() {
     e.preventDefault();
     setCreateError("");
     setCreateSuccess("");
+    setCreatedPassword("");
+    setCopyStatus("");
     setCreating(true);
+
+    const password = newUser.password || generatePassword();
 
     const nameCheck = validatePersonNameFields(newUser);
     if (!nameCheck.ok) {
@@ -132,8 +139,8 @@ export default function UserManagement() {
       return;
     }
 
-    if (newUser.password) {
-      const pwCheck = validatePassword(newUser.password);
+    if (password) {
+      const pwCheck = validatePassword(password);
       if (!pwCheck.ok) {
         setCreateError(pwCheck.message || "Password does not meet requirements.");
         setCreating(false);
@@ -141,8 +148,9 @@ export default function UserManagement() {
       }
     }
     try {
-      await createUserAccount({ ...newUser, ...nameCheck.normalized, email: newUser.email.trim(), password: newUser.password || undefined });
+      await createUserAccount({ ...newUser, ...nameCheck.normalized, email: newUser.email.trim(), password });
       setCreateSuccess("User created successfully. If confirmation is required, they should receive an email shortly.");
+      setCreatedPassword(password);
       setNewUser({
         email: "",
         password: "",
@@ -162,6 +170,20 @@ export default function UserManagement() {
     } finally {
       setCreating(false);
     }
+  }
+
+  async function copyPassword(password) {
+    await navigator.clipboard.writeText(password);
+    setCopyStatus("Copied");
+    window.setTimeout(() => setCopyStatus(""), 2000);
+  }
+
+  function closeCreateForm() {
+    setShowCreateForm(false);
+    setCreatedPassword("");
+    setCreateSuccess("");
+    setCopyStatus("");
+    setShowPassword(false);
   }
 
   const filtered = useMemo(() => {
@@ -338,7 +360,7 @@ export default function UserManagement() {
               Add a new repository user from the admin dashboard.
             </div>
           </div>
-          <Button type="button" variant={showCreateForm ? "secondary" : "primary"} onClick={() => setShowCreateForm((prev) => !prev)}>
+          <Button type="button" variant={showCreateForm ? "secondary" : "primary"} onClick={() => showCreateForm ? closeCreateForm() : setShowCreateForm(true)}>
             {showCreateForm ? "Cancel" : <><Plus size={16} /> Add user</>}
           </Button>
         </div>
@@ -433,6 +455,15 @@ export default function UserManagement() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+              <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => { setNewUser((prev) => ({ ...prev, password: generatePassword() })); setShowPassword(true); setCreatedPassword(""); }}>
+                  Generate
+                </button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => copyPassword(newUser.password)} disabled={!newUser.password}>
+                  Copy
+                </button>
+                {copyStatus && <small role="status" style={{ alignSelf: "center", color: "var(--success-700)" }}>{copyStatus}</small>}
+              </div>
             </Field>
             <Field label="Role">
               <select
@@ -484,7 +515,7 @@ export default function UserManagement() {
             )}
             {createSuccess && (
               <p className="auth-info" style={{ gridColumn: "1 / -1" }}>
-                {createSuccess}
+                {createSuccess}{createdPassword && <><br />Password (save it now; it can’t be viewed again): <strong>{createdPassword}</strong> <button type="button" className="btn btn-outline btn-sm" onClick={() => copyPassword(createdPassword)}>Copy</button>{copyStatus && <span role="status" style={{ marginLeft: 6 }}>{copyStatus}</span>}</>}
               </p>
             )}
             <Button type="submit" variant="primary" disabled={creating} style={{ gridColumn: "1 / -1" }}>
