@@ -378,25 +378,6 @@ export default function Layout({ children }) {
           })}
         </nav>
 
-        <div className="desktop-sidebar-footer">
-          <NavLink to={`/${role}/profile`} className="desktop-sidebar-account">
-            <span className="portal-profile-avatar">{initials}</span>
-            <span className="desktop-sidebar-account-copy">
-              <strong>{profileName}</strong>
-              <small>{ROLE_LABEL[role]}</small>
-            </span>
-            <User size={15} aria-hidden="true" />
-          </NavLink>
-          <div className="desktop-sidebar-actions">
-            <NavLink to={`/${role}/settings`} onClick={() => setProfileMenuOpen(false)}>
-              <Palette size={14} /> Appearance
-            </NavLink>
-            <button type="button" onClick={() => setLogoutPending(true)}>
-              <LogOut size={14} /> Log out
-            </button>
-          </div>
-        </div>
-
         <div className="mobile-sidebar-footer">
           <div className="mobile-sidebar-account">
             <span className="portal-profile-avatar">{initials}</span>
