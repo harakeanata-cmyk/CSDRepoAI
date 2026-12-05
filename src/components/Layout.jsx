@@ -161,7 +161,9 @@ export default function Layout({ children }) {
 
     mediaQuery.addEventListener("change", updateForSystemPreference);
     window.addEventListener("storage", updateForStoredPreference);
-    const unsubscribe = subscribeToAppearanceChanges(applySavedAppearance);
+    const unsubscribe = subscribeToAppearanceChanges(() => {
+      setIsDarkMode(document.documentElement.dataset.theme === "dark");
+    });
     return () => {
       mediaQuery.removeEventListener("change", updateForSystemPreference);
       window.removeEventListener("storage", updateForStoredPreference);

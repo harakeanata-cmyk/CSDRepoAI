@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import Layout from "../components/Layout";
@@ -59,6 +59,8 @@ export default function Settings() {
     window.matchMedia("(prefers-color-scheme: dark)").matches
   );
   const [logoutPending, setLogoutPending] = useState(false);
+  const customColorSaveRef = useRef(null);
+  const customColorSaveTimerRef = useRef(null);
   const isDarkPreview = themeMode === "dark" ||
     (themeMode === "system" && systemPrefersDark);
 
@@ -82,6 +84,13 @@ export default function Settings() {
     };
   }, [themeKey]);
 
+  useEffect(() => () => {
+    if (customColorSaveTimerRef.current !== null) {
+      window.clearTimeout(customColorSaveTimerRef.current);
+    }
+    customColorSaveRef.current?.();
+  }, []);
+
   function chooseAppearance(nextAppearance) {
     setAppearance(nextAppearance);
     const currentThemeMode = readThemeMode(themeKey);
@@ -99,7 +108,25 @@ export default function Settings() {
     setCustomColors(nextColors);
     const currentThemeMode = readThemeMode(themeKey);
     setThemeMode(currentThemeMode);
-    saveAppearance(themeKey, appearance, nextColors, currentThemeMode, increaseContrast);
+    customColorSaveRef.current = () => saveAppearance(themeKey, appearance, nextColors, currentThemeMode, increaseContrast);
+    if (customColorSaveTimerRef.current === null) {
+      customColorSaveTimerRef.current = window.setTimeout(() => {
+        customColorSaveTimerRef.current = null;
+        const savePendingColor = customColorSaveRef.current;
+        customColorSaveRef.current = null;
+        savePendingColor?.();
+      }, 80);
+    }
+  }
+
+  function flushCustomColorSave() {
+    if (customColorSaveTimerRef.current !== null) {
+      window.clearTimeout(customColorSaveTimerRef.current);
+      customColorSaveTimerRef.current = null;
+    }
+    const savePendingColor = customColorSaveRef.current;
+    customColorSaveRef.current = null;
+    savePendingColor?.();
   }
 
   async function confirmLogout() {
@@ -184,6 +211,7 @@ export default function Settings() {
                   aria-label="Custom accent color"
                   value={customColors.accent || DEFAULT_CUSTOM_COLORS.accent}
                   onChange={(event) => chooseCustomColor("accent", event.target.value)}
+                  onBlur={flushCustomColorSave}
                   style={{ width: 72, height: 38, padding: 3, border: "1px solid var(--line-strong)", borderRadius: "var(--radius-sm)", background: "var(--surface)" }}
                 />
               </label>
@@ -194,6 +222,7 @@ export default function Settings() {
                   aria-label="Custom background color"
                   value={customColors.background || DEFAULT_CUSTOM_COLORS.background}
                   onChange={(event) => chooseCustomColor("background", event.target.value)}
+                  onBlur={flushCustomColorSave}
                   style={{ width: 72, height: 38, padding: 3, border: "1px solid var(--line-strong)", borderRadius: "var(--radius-sm)", background: "var(--surface)" }}
                 />
               </label>
