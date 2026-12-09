@@ -59,7 +59,6 @@ function getPaddleOcr() {
   if (!paddleOcrPromise) {
     paddleOcrPromise = import("@paddleocr/paddleocr-js")
       .then(async ({ PaddleOCR }) => {
-        const constrainedDevice = isConstrainedOcrDevice();
         const options = {
           // Use the small v6 pair for better recognition of the small, dense
           // title-page and approval-sheet text common in scanned theses.
@@ -69,10 +68,10 @@ function getPaddleOcr() {
           textDetectionBatchSize: 1,
           textRecognitionBatchSize: 1,
           ortOptions: {
-            // Prefer the GPU on capable desktop browsers. PaddleOCR's auto
-            // backend falls back to WASM if WebGPU is unavailable or fails;
-            // keep constrained devices on WASM to protect their memory budget.
-            backend: constrainedDevice ? "wasm" : "auto",
+            // Keep inference on WASM. Some browser/GPU combinations crash the
+            // renderer when WebGPU allocates the OCR models, so avoid making
+            // the site unstable in exchange for a scan-time improvement.
+            backend: "wasm",
             wasmPaths: new URL(`${import.meta.env.BASE_URL}ort-wasm/`, window.location.origin).href,
             numThreads: 1,
             simd: true,
