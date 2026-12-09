@@ -21,6 +21,11 @@ let paddleOcrPromise;
 let pdfJsPromise;
 let localOcrQueue = Promise.resolve();
 
+function isConstrainedOcrDevice() {
+  return Number(navigator.deviceMemory || 8) <= 4
+    || window.matchMedia?.("(max-width: 700px)").matches;
+}
+
 async function withOcrRuntimeLock(task, signal) {
   const run = () => {
     if (signal?.aborted) throw new DOMException("OCR was cancelled.", "AbortError");
@@ -54,6 +59,7 @@ function getPaddleOcr() {
   if (!paddleOcrPromise) {
     paddleOcrPromise = import("@paddleocr/paddleocr-js")
       .then(async ({ PaddleOCR }) => {
+        const constrainedDevice = isConstrainedOcrDevice();
         const options = {
           // Use the small v6 pair for better recognition of the small, dense
           // title-page and approval-sheet text common in scanned theses.
@@ -63,9 +69,10 @@ function getPaddleOcr() {
           textDetectionBatchSize: 1,
           textRecognitionBatchSize: 1,
           ortOptions: {
-            // WebGPU session allocation can exceed the memory budget on mobile
-            // GPUs. WASM is predictable across phones and desktop browsers.
-            backend: "wasm",
+            // Prefer the GPU on capable desktop browsers. PaddleOCR's auto
+            // backend falls back to WASM if WebGPU is unavailable or fails;
+            // keep constrained devices on WASM to protect their memory budget.
+            backend: constrainedDevice ? "wasm" : "auto",
             wasmPaths: new URL(`${import.meta.env.BASE_URL}ort-wasm/`, window.location.origin).href,
             numThreads: 1,
             simd: true,
@@ -439,8 +446,7 @@ async function prepareOcrImage(file) {
     const bitmap = await createImageBitmap(file);
     // Camera photos can decode to tens of millions of pixels. Keep the input
     // smaller on phones to avoid exhausting memory in canvas and OCR buffers.
-    const constrainedDevice = Number(navigator.deviceMemory || 8) <= 4
-      || window.matchMedia?.("(max-width: 700px)").matches;
+    const constrainedDevice = isConstrainedOcrDevice();
     const maxDimension = constrainedDevice ? 1800 : 2400;
     const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));

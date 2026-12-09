@@ -482,22 +482,29 @@ function handleFile(e) {
         return;
       }
 
-      if ((!hadPreviousText || !meta.title.trim()) && combinedText.trim()) {
-        const abstractPageIndex = nextMetadataPageTexts.findIndex((pageText) =>
-          /^\s*abstrac?t\b/im.test(String(pageText || ""))
-        );
-        const candidatePageIndices = [...new Set([0, 1, abstractPageIndex])]
-          .filter((index) => index >= 0 && pageImageEligible[index])
-          .slice(0, 4);
-        let pageImages = [];
-        try {
-          pageImages = await Promise.all(candidatePageIndices.map((index) => fileToJpegDataUrl(files[index])));
-        } catch (error) {
-          console.warn("Could not prepare page images for metadata extraction; using OCR text only.", error);
-          pageImages = [];
-        }
+      const shouldExtractMetadata = (!hadPreviousText || !meta.title.trim()) && combinedText.trim();
+      const metadataPromise = shouldExtractMetadata
+        ? (async () => {
+          const abstractPageIndex = nextMetadataPageTexts.findIndex((pageText) =>
+            /^\s*abstrac?t\b/im.test(String(pageText || ""))
+          );
+          const candidatePageIndices = [...new Set([0, 1, abstractPageIndex])]
+            .filter((index) => index >= 0 && pageImageEligible[index])
+            .slice(0, 4);
+          let pageImages = [];
+          try {
+            pageImages = await Promise.all(candidatePageIndices.map((index) => fileToJpegDataUrl(files[index])));
+          } catch (error) {
+            console.warn("Could not prepare page images for metadata extraction; using OCR text only.", error);
+            pageImages = [];
+          }
+          return extractMetadata(combinedMetadataText, { pageImages });
+        })()
+        : Promise.resolve(null);
+      const formatPromise = reviewPaperFormat(combinedText);
+      const [extracted, formatResult] = await Promise.all([metadataPromise, formatPromise]);
 
-        const extracted = await extractMetadata(combinedMetadataText, { pageImages });
+      if (extracted) {
         setMeta({
           title: extracted.title,
           authors: extracted.authors,
@@ -516,7 +523,6 @@ function handleFile(e) {
         setAiStatus(extracted.aiStatus || "failed");
       }
 
-      const formatResult = await reviewPaperFormat(combinedText);
       setFormatReview(formatResult);
 
       const blankPages = pages.filter((page) => !page.text.trim()).map((page) => page.pageNumber);
