@@ -248,6 +248,7 @@ export function AuthProvider({ children }) {
       provider: "google",
       options: {
         redirectTo: redirectTo.toString(),
+        queryParams: { prompt: "select_account" },
       },
     });
 
