@@ -4173,7 +4173,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: #f1efe8;
-  color: var(--ink-900);
+  color: #202124;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
