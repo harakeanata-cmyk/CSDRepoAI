@@ -4181,6 +4181,17 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
+[data-theme="dark"] .google-signin-button {
+  background: #fff;
+  border-color: #dadce0;
+  color: #202124;
+}
+
+[data-theme="dark"] .google-signin-button:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #c6c9ce;
+}
+
 .google-signin-button:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: var(--ink-300);
