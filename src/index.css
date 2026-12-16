@@ -1942,13 +1942,20 @@ a.card:hover,
 .stat-icon {
   width: 34px;
   height: 34px;
-  color: var(--card-accent);
+  color: var(--ink-900);
   border: 1px solid color-mix(in srgb, var(--card-accent) 28%, var(--line));
   border-radius: 11px;
-  background: color-mix(in srgb, var(--card-accent) 13%, var(--surface));
+  background: color-mix(in srgb, var(--card-accent) 10%, var(--surface));
   display: grid;
   place-items: center;
   flex: 0 0 auto;
+}
+
+.stat-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2.2;
 }
 
 .stat-label {
@@ -1990,8 +1997,9 @@ a.card:hover,
 }
 
 [data-theme="dark"] .stat-icon {
-  border-color: color-mix(in srgb, var(--card-accent) 44%, var(--line));
-  background: color-mix(in srgb, var(--card-accent) 23%, var(--surface));
+  color: var(--ink-900);
+  border-color: color-mix(in srgb, var(--card-accent) 36%, var(--line));
+  background: color-mix(in srgb, var(--card-accent) 15%, var(--surface));
 }
 
 [data-theme="dark"] .stat-label {
