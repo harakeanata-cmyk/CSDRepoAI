@@ -1897,6 +1897,7 @@ a.card:hover,
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line) 68%, var(--card-accent) 32%);
   border-radius: 18px;
+  background-color: var(--surface);
   background:
     radial-gradient(130% 150% at 105% -10%, color-mix(in srgb, var(--card-accent) 18%, transparent), transparent 62%),
     linear-gradient(145deg, color-mix(in srgb, var(--surface) 76%, transparent), color-mix(in srgb, var(--surface) 60%, transparent));
@@ -1980,16 +1981,34 @@ a.card:hover,
 }
 
 [data-theme="dark"] .stat-card {
-  border-color: color-mix(in srgb, var(--line) 58%, var(--card-accent) 42%);
+  border-color: color-mix(in srgb, var(--line) 42%, var(--card-accent) 58%);
+  background-color: color-mix(in srgb, var(--surface) 92%, var(--card-accent) 8%);
   background:
-    radial-gradient(130% 150% at 105% -10%, color-mix(in srgb, var(--card-accent) 22%, transparent), transparent 62%),
-    linear-gradient(145deg, color-mix(in srgb, var(--surface) 78%, transparent), color-mix(in srgb, var(--surface) 62%, transparent));
-  box-shadow: 0 14px 32px color-mix(in srgb, #000 24%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface) 76%, white 24%);
+    radial-gradient(130% 150% at 105% -10%, color-mix(in srgb, var(--card-accent) 18%, transparent), transparent 62%),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, white 6%), color-mix(in srgb, var(--surface) 88%, transparent));
+  box-shadow: 0 14px 32px color-mix(in srgb, #000 34%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface) 72%, white 28%);
+}
+
+[data-theme="dark"] .stat-icon {
+  border-color: color-mix(in srgb, var(--card-accent) 44%, var(--line));
+  background: color-mix(in srgb, var(--card-accent) 23%, var(--surface));
+}
+
+[data-theme="dark"] .stat-label {
+  color: var(--ink-700);
+}
+
+[data-theme="dark"] .stat-value {
+  color: var(--ink-900);
+}
+
+[data-theme="dark"] .stat-hint {
+  color: var(--ink-500);
 }
 
 [data-theme="dark"] .stat-card:hover {
-  border-color: color-mix(in srgb, var(--card-accent) 56%, var(--line));
-  box-shadow: 0 20px 40px color-mix(in srgb, #000 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface) 76%, white 24%);
+  border-color: color-mix(in srgb, var(--card-accent) 68%, var(--line));
+  box-shadow: 0 20px 40px color-mix(in srgb, #000 42%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface) 72%, white 28%);
 }
 
 
