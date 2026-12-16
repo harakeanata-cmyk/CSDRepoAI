@@ -5980,3 +5980,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     display: none;
   }
 }
+
+/* Separate page content from the shared navigation bar. */
+.app-main {
+  padding-top: 28px;
+}
