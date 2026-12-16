@@ -19,6 +19,8 @@ import {
   Moon,
   Palette,
   Sun,
+  Menu,
+  X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { SDG_LIST } from "../lib/sdgList";
@@ -33,6 +35,7 @@ import {
   subscribeToAppearanceChanges,
 } from "../lib/appearance";
 import { getAuditTrail } from "../services/research";
+import "./MobileNavigation.css";
 
 const NAV_ITEMS = {
   student: [
@@ -74,6 +77,7 @@ export default function Layout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [openGroups, setOpenGroups] = useState({});
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const sdgSubnavRef = useRef(null);
   const sdgScrollStorageKey = `csdrepoai-sdg-scroll:${role || "default"}`;
   const sdgSubnavScrollTop = useRef(Number(sessionStorage.getItem(sdgScrollStorageKey)) || 0);
@@ -88,6 +92,19 @@ export default function Layout({ children }) {
   const notificationStorageKey = profile?.id ? `csdrepoai-notifications-seen:${profile.id}` : null;
   const themeKey = getAppearanceStorageKey(profile?.id);
   const items = NAV_ITEMS[role] || [];
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setMobileSidebarOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileSidebarOpen]);
   const accountEmail = profile?.email || user?.email || "No email available";
   const profileName = [profile?.first_name, profile?.middle_name, profile?.last_name, profile?.suffix]
     .filter(Boolean)
@@ -262,7 +279,30 @@ export default function Layout({ children }) {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <div className="mobile-app-bar">
+        <div className="mobile-app-brand">
+          <img src="/csd-ndmu-logo.png" alt="" width="34" height="34" />
+          <span>CSDRepoAI</span>
+        </div>
+        <button
+          type="button"
+          className="mobile-app-menu-button"
+          aria-label={mobileSidebarOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={mobileSidebarOpen}
+          aria-controls="primary-sidebar"
+          onClick={() => setMobileSidebarOpen((open) => !open)}
+        >
+          {mobileSidebarOpen ? <X size={21} /> : <Menu size={21} />}
+        </button>
+      </div>
+      <button
+        type="button"
+        className={`mobile-sidebar-backdrop${mobileSidebarOpen ? " open" : ""}`}
+        aria-label="Close navigation menu"
+        tabIndex={mobileSidebarOpen ? 0 : -1}
+        onClick={() => setMobileSidebarOpen(false)}
+      />
+      <aside id="primary-sidebar" className={`sidebar${mobileSidebarOpen ? " mobile-open" : ""}`}>
         <div className="sidebar-brand">
           <div className="sidebar-brand-identity">
             <img src="/csd-ndmu-logo.png" alt="Notre Dame of Marbel University Computer Studies Department logo" className="sidebar-logo" width="34" height="34" />
