@@ -5761,3 +5761,183 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     width: 100%;
   }
 }
+
+/* ---------- shared horizontal portal navigation ---------- */
+
+.app-shell {
+  display: block;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  flex-direction: row;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+  padding: 10px clamp(16px, 3.2vw, 40px);
+  overflow: visible;
+  border-right: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(16, 31, 53, 0.12);
+}
+
+.sidebar-brand {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.sidebar-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.sidebar-subtitle,
+.sidebar-brand > .mobile-menu-btn,
+.sidebar-section-label,
+.mobile-sidebar-footer,
+.portal-mobile-menu-btn,
+.sidebar-backdrop {
+  display: none !important;
+}
+
+.sidebar-title {
+  font-family: var(--font-body);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.sidebar-role-badge {
+  padding: 4px 7px;
+  font-size: 8px;
+}
+
+.sidebar-nav {
+  flex: 1 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: visible;
+  padding: 0 0 2px;
+}
+
+.sidebar-link {
+  flex: 0 0 auto;
+  min-height: 39px;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+.sidebar-link svg {
+  width: 25px;
+  height: 25px;
+  padding: 5px;
+  border-radius: 7px;
+}
+
+.sidebar-link.active {
+  box-shadow: inset 0 -2px 0 var(--brass-500);
+}
+
+.sidebar-nav > a.sidebar-link.active::after {
+  display: none;
+}
+
+.sidebar-nav > a.sidebar-link.active:hover {
+  transform: translateY(-1px);
+}
+
+.sidebar-group {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.sidebar-subnav {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  width: min(320px, 82vw);
+  max-height: min(60vh, 440px);
+  padding: 8px;
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #101d31;
+  box-shadow: 0 16px 36px rgba(4, 13, 27, 0.32);
+}
+
+.sidebar-group-toggle {
+  width: auto;
+  font-family: var(--font-body);
+}
+
+@media (max-width: 768px) {
+  .app-shell {
+    display: block;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 9px 12px 7px;
+    overflow: visible;
+    transform: none;
+    transition: none;
+  }
+
+  .sidebar-brand {
+    min-height: 34px;
+    justify-content: space-between;
+  }
+
+  .sidebar-role-badge {
+    display: block;
+  }
+
+  .sidebar-nav {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 38px;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .sidebar-link {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  .sidebar-link svg {
+    width: 22px;
+    height: 22px;
+    padding: 4px;
+  }
+
+  .portal-topbar {
+    margin: 0 -16px 20px;
+  }
+}
