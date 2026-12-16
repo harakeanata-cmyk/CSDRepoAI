@@ -5772,6 +5772,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   top: 0;
   z-index: 40;
   display: flex;
+  flex-wrap: wrap;
   width: 100%;
   height: auto;
   max-height: none;
@@ -5881,9 +5882,34 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   box-shadow: 0 16px 36px rgba(4, 13, 27, 0.32);
 }
 
-.sidebar-group-toggle {
-  width: auto;
-  font-family: var(--font-body);
+.sidebar-account-actions {
+  position: relative;
+  z-index: 45;
+  flex: 0 0 auto;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.sidebar-account-actions .portal-icon-button,
+.sidebar-account-actions .portal-profile-button {
+  color: rgba(238, 243, 250, 0.86);
+}
+
+.sidebar-account-actions .portal-icon-button:hover,
+.sidebar-account-actions .portal-profile-button:hover {
+  color: #fff;
+}
+
+.sidebar-account-actions .portal-profile-avatar {
+  background: #f3f5f8;
+  color: #17243a;
+}
+
+.sidebar-account-actions .portal-profile-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-main > .portal-topbar {
@@ -5903,8 +5929,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     height: auto;
     max-width: none;
     max-height: none;
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
     padding: 9px 12px 7px;
     overflow: visible;
@@ -5913,6 +5939,8 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   }
 
   .sidebar-brand {
+    order: 1;
+    flex: 1 1 auto;
     min-height: 34px;
     justify-content: space-between;
   }
@@ -5922,6 +5950,7 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   }
 
   .sidebar-nav {
+    order: 3;
     flex: 0 0 auto;
     width: 100%;
     min-height: 38px;
@@ -5941,7 +5970,13 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     padding: 4px;
   }
 
-  .portal-topbar {
-    margin: 0 -16px 20px;
+  .sidebar-account-actions {
+    order: 2;
+    gap: 7px;
+    margin-left: auto;
+  }
+
+  .sidebar-account-actions .portal-profile-name {
+    display: none;
   }
 }
