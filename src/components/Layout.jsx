@@ -377,6 +377,61 @@ export default function Layout({ children }) {
           })}
         </nav>
 
+          <div className="portal-topbar-actions sidebar-account-actions">
+            <button
+              type="button"
+              className="portal-icon-button portal-theme-button"
+              onClick={toggleNightMode}
+              aria-label={`Switch to ${isDarkMode ? "light" : "night"} mode`}
+              title={`Switch to ${isDarkMode ? "light" : "night"} mode`}
+            >
+              {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+            <NavLink
+              to={`/${role}/settings`}
+              className="portal-icon-button"
+              aria-label="Appearance settings"
+              title="Appearance settings"
+            >
+              <Palette size={17} />
+            </NavLink>
+            <div className="portal-profile-menu-wrap">
+              <button type="button" className="portal-profile-button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label={`Account: ${profileName}`} aria-expanded={profileMenuOpen} aria-haspopup="menu">
+                <span className="portal-profile-avatar">{initials}</span><span className="portal-profile-name">{profileName}</span><ChevronDown size={14} />
+              </button>
+              {profileMenuOpen && (
+                <div className="portal-profile-menu" role="menu">
+                  <strong>{profileName}</strong>
+                  <span className="portal-profile-email">{accountEmail}</span>
+                  <NavLink to={`/${role}/profile`} className="portal-profile-edit" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
+                    <User size={14} /> Edit profile
+                  </NavLink>
+                  <button type="button" className="portal-profile-logout" role="menuitem" onClick={() => { setProfileMenuOpen(false); setLogoutPending(true); }}>
+                    <LogOut size={14} /> Log out
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="portal-notification-wrap">
+              <button type="button" className="portal-icon-button" aria-label={`Notifications${unreadNotificationCount ? `, ${unreadNotificationCount} new updates` : notifications.length ? ", recent updates already viewed" : ""}`} title="Notifications" aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={17} />{notifications.length > 0 && <span className={`portal-notification-count${unreadNotificationCount === 0 ? " is-seen" : ""}`}>{displayedNotificationCount > 99 ? "99+" : displayedNotificationCount}</span>}</button>
+              {notificationsOpen && (
+                <div className="portal-notification-menu" role="dialog" aria-label="Recent repository activity">
+                  <div className="portal-notification-heading"><div><strong>Notifications</strong><span>Recent repository activity</span></div></div>
+                  {notificationsLoading ? <div className="portal-notification-empty">Loading activity...</div> : notifications.length === 0 ? <div className="portal-notification-empty">No recent activity.</div> : notifications.map((entry) => <div className="portal-notification-item" key={entry.id}><span className="portal-notification-item-dot" /><div><strong>{formatNotificationAction(entry.action)}</strong><span>{entry.paperTitle}</span><small>{entry.actorName} · {formatNotificationTime(entry.created_at)}</small></div></div>)}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="mobile-menu-btn portal-mobile-menu-btn"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={menuOpen}
+            >
+              <Menu size={18} />
+            </button>
+          </div>
+
         <div className="mobile-sidebar-footer">
           <div className="mobile-sidebar-account">
             <span className="portal-profile-avatar">{initials}</span>
@@ -453,66 +508,6 @@ export default function Layout({ children }) {
 
       </aside>
       <main className="app-main">
-        <header className="portal-topbar">
-          <div className="portal-topbar-brand">
-            <img src="/csd-ndmu-logo.png" alt="" width="28" height="28" />
-            <span>CSDRepoAI</span>
-          </div>
-          <div className="portal-topbar-actions">
-            <button
-              type="button"
-              className="portal-icon-button portal-theme-button"
-              onClick={toggleNightMode}
-              aria-label={`Switch to ${isDarkMode ? "light" : "night"} mode`}
-              title={`Switch to ${isDarkMode ? "light" : "night"} mode`}
-            >
-              {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
-            <NavLink
-              to={`/${role}/settings`}
-              className="portal-icon-button"
-              aria-label="Appearance settings"
-              title="Appearance settings"
-            >
-              <Palette size={17} />
-            </NavLink>
-            <div className="portal-profile-menu-wrap">
-              <button type="button" className="portal-profile-button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label={`Account: ${profileName}`} aria-expanded={profileMenuOpen} aria-haspopup="menu">
-                <span className="portal-profile-avatar">{initials}</span><span className="portal-profile-name">{profileName}</span><ChevronDown size={14} />
-              </button>
-              {profileMenuOpen && (
-                <div className="portal-profile-menu" role="menu">
-                  <strong>{profileName}</strong>
-                  <span className="portal-profile-email">{accountEmail}</span>
-                  <NavLink to={`/${role}/profile`} className="portal-profile-edit" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                    <User size={14} /> Edit profile
-                  </NavLink>
-                  <button type="button" className="portal-profile-logout" role="menuitem" onClick={() => { setProfileMenuOpen(false); setLogoutPending(true); }}>
-                    <LogOut size={14} /> Log out
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="portal-notification-wrap">
-              <button type="button" className="portal-icon-button" aria-label={`Notifications${unreadNotificationCount ? `, ${unreadNotificationCount} new updates` : notifications.length ? ", recent updates already viewed" : ""}`} title="Notifications" aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={17} />{notifications.length > 0 && <span className={`portal-notification-count${unreadNotificationCount === 0 ? " is-seen" : ""}`}>{displayedNotificationCount > 99 ? "99+" : displayedNotificationCount}</span>}</button>
-              {notificationsOpen && (
-                <div className="portal-notification-menu" role="dialog" aria-label="Recent repository activity">
-                  <div className="portal-notification-heading"><div><strong>Notifications</strong><span>Recent repository activity</span></div></div>
-                  {notificationsLoading ? <div className="portal-notification-empty">Loading activity...</div> : notifications.length === 0 ? <div className="portal-notification-empty">No recent activity.</div> : notifications.map((entry) => <div className="portal-notification-item" key={entry.id}><span className="portal-notification-item-dot" /><div><strong>{formatNotificationAction(entry.action)}</strong><span>{entry.paperTitle}</span><small>{entry.actorName} · {formatNotificationTime(entry.created_at)}</small></div></div>)}
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              className="mobile-menu-btn portal-mobile-menu-btn"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={menuOpen}
-            >
-              <Menu size={18} />
-            </button>
-          </div>
-        </header>
         {children}
       </main>
       {logoutPending && (
