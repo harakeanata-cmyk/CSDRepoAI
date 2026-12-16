@@ -47,7 +47,6 @@ const NAV_ITEMS = {
   ],
   faculty: [
     { to: "/faculty", label: "Dashboard", section: "Overview", end: true, icon: LayoutDashboard },
-    { to: "/faculty/my-submissions", label: "My Submissions", section: "My research", icon: FileText },
     { to: "/faculty/archive", label: "Research Archive", section: "Explore", icon: ArchiveIcon },
     { type: "sdg-group", key: "sdg", label: "Browse by SDG", section: "Explore", icon: Target, basePath: "/faculty/archive" },
     { to: "/faculty/search", label: "AI Search", section: "Explore", icon: SearchIcon },
