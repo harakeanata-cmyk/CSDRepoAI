@@ -39,7 +39,7 @@ export function StatCard({ label, value, accent = "brass", icon: Icon, hint }) {
       <div className="stat-card-top">
         <div className="stat-label">{label}</div>
         {Icon && (
-          <div className="stat-icon" style={{ color: ACCENTS[accent] }}>
+          <div className="stat-icon" style={{ color: ACCENTS[accent] }} aria-hidden="true">
             <Icon size={15} />
           </div>
         )}
