@@ -5995,3 +5995,17 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
   background: linear-gradient(165deg, #12451b 0%, #0a2d10 55%, #08260d 100%);
   border-bottom-color: rgba(255, 255, 255, 0.14);
 }
+
+:root {
+  --stat-accent-success: var(--success-600);
+  --stat-accent-warning: var(--warning-600);
+  --stat-accent-danger: var(--danger-600);
+  --stat-accent-info: var(--info-600);
+}
+
+[data-theme="dark"] {
+  --stat-accent-success: var(--success-700);
+  --stat-accent-warning: var(--warning-700);
+  --stat-accent-danger: var(--danger-700);
+  --stat-accent-info: var(--info-700);
+}
