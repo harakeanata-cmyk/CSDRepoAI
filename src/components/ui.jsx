@@ -37,12 +37,14 @@ export function StatCard({ label, value, accent = "brass", icon: Icon, hint }) {
   return (
     <div className="stat-card" style={{ "--accent": ACCENTS[accent] }}>
       <div className="stat-card-top">
-        <div className="stat-label">{label}</div>
-        {Icon && (
-          <div className="stat-icon" style={{ color: ACCENTS[accent] }} aria-hidden="true">
-            <Icon size={15} />
-          </div>
-        )}
+        <div className="stat-label-group">
+          {Icon && (
+            <div className="stat-icon" aria-hidden="true">
+              <Icon size={16} />
+            </div>
+          )}
+          <div className="stat-label">{label}</div>
+        </div>
       </div>
       <div className="stat-value">{value}</div>
       {hint && <div className="stat-hint">{hint}</div>}
