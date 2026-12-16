@@ -5761,7 +5761,6 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
     width: 100%;
   }
 }
-
 /* ---------- shared horizontal portal navigation ---------- */
 
 .app-shell {
@@ -5885,6 +5884,11 @@ table.admin-archive-table td:nth-child(7) { width: 8%; }
 .sidebar-group-toggle {
   width: auto;
   font-family: var(--font-body);
+}
+
+.app-main > .portal-topbar {
+  position: relative;
+  top: auto;
 }
 
 @media (max-width: 768px) {
