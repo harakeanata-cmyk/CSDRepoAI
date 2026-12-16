@@ -35,7 +35,6 @@ import {
   subscribeToAppearanceChanges,
 } from "../lib/appearance";
 import { getAuditTrail } from "../services/research";
-import "./MobileNavigation.css";
 
 const NAV_ITEMS = {
   student: [

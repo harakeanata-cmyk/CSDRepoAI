@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import "./components/MobileNavigation.css";
 
 const CHUNK_RELOAD_KEY = "csdrepoai:chunk-reload-at";
 
