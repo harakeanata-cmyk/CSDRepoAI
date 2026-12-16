@@ -282,8 +282,10 @@ function applyDarkPalette(root) {
   const paper = normalizeHexColor(palette.getPropertyValue("--paper").trim(), "#f6f4ef");
   const surface = normalizeHexColor(palette.getPropertyValue("--surface").trim(), "#ffffff");
   const sunken = normalizeHexColor(palette.getPropertyValue("--surface-sunken").trim(), "#f1efe8");
-  const darkPaper = mixColors("#0f172a", paper, 0.08);
-  const darkSurface = mixColors("#1e293b", surface, 0.08);
+  // Keep the selected palette visible in night mode. A very small tint made
+  // every dark palette look almost identical on the page.
+  const darkPaper = mixColors("#0f172a", paper, 0.22);
+  const darkSurface = mixColors("#1e293b", surface, 0.2);
 
   root.style.setProperty("--ink-900", mixColors("#f8fafc", accent, 0.04));
   root.style.setProperty("--ink-800", mixColors("#e2e8f0", accent, 0.06));
@@ -293,11 +295,11 @@ function applyDarkPalette(root) {
   root.style.setProperty("--ink-300", mixColors("#64748b", accent, 0.12));
   root.style.setProperty("--paper", darkPaper);
   root.style.setProperty("--surface", darkSurface);
-  root.style.setProperty("--surface-sunken", mixColors("#111c2d", sunken, 0.08));
-  root.style.setProperty("--brass-50", mixColors(darkPaper, accent, 0.08));
-  root.style.setProperty("--brass-100", mixColors(darkPaper, accent, 0.14));
-  root.style.setProperty("--brass-200", mixColors(darkSurface, accent, 0.2));
-  root.style.setProperty("--brass-300", mixColors(darkSurface, accent, 0.3));
+  root.style.setProperty("--surface-sunken", mixColors("#111c2d", sunken, 0.2));
+  root.style.setProperty("--brass-50", mixColors(darkPaper, accent, 0.12));
+  root.style.setProperty("--brass-100", mixColors(darkPaper, accent, 0.2));
+  root.style.setProperty("--brass-200", mixColors(darkSurface, accent, 0.26));
+  root.style.setProperty("--brass-300", mixColors(darkSurface, accent, 0.36));
   root.style.setProperty("--line", mixColors("#334155", accent, 0.12));
   root.style.setProperty("--line-strong", mixColors("#475569", accent, 0.16));
 }
