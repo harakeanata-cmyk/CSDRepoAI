@@ -27,10 +27,10 @@ export function StatGrid({ children, className = "" }) {
 
 const ACCENTS = {
   brass: "var(--brass-600)",
-  success: "var(--success-600)",
-  warning: "var(--warning-600)",
-  danger: "var(--danger-600)",
-  info: "var(--info-600)",
+  success: "var(--stat-accent-success, var(--success-600))",
+  warning: "var(--stat-accent-warning, var(--warning-600))",
+  danger: "var(--stat-accent-danger, var(--danger-600))",
+  info: "var(--stat-accent-info, var(--info-600))",
 };
 
 export function StatCard({ label, value, accent = "brass", icon: Icon, hint }) {
